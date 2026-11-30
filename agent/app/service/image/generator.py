@@ -31,11 +31,29 @@ AD_PROMPT = (
     "Do not add any text, letters, logos, watermarks or recognizable faces."
 )
 
+MAX_RESULT_BYTES = 30 * 1024 * 1024
+DOWNLOAD_TIMEOUT_SECONDS = 30
+
+async def _fetch_image_bytes(url: str) -> bytes:
+    if url.startswith("data:image"):
+        return base64.b64decode(url.split(",", 1)[1])
+    if url.startswith("https://"):
+        # 게이트웨이 키가 외부 호스트로 전송되지 않도록 헤더 없는 별도 클라이언트로 내려받는다
+        async with httpx.AsyncClient(timeout=DOWNLOAD_TIMEOUT_SECONDS) as client:
+            response = await client.get(url)
+            response.raise_for_status()
+        if len(response.content) > MAX_RESULT_BYTES:
+            raise RuntimeError("생성 이미지가 너무 큼")
+        return response.content
+    raise RuntimeError(f"알 수 없는 이미지 URL 형식: {url[:60]}")
+
 def _model_params(model: str) -> dict:
     if model.startswith("gpt-image"):
         return {"n": 1, "size": "1024x1024", "quality": IMAGE_QUALITY}
     if model.startswith("gemini"):
         return {"number_of_images": 1, "image_size": "1K", "aspect_ratio": "1:1"}
+    if model.startswith("bytedance/seedream"):
+        return {"num_outputs": 1, "image_size": "square_hd"}
     return {"num_outputs": 1}
 
 async def generate_ad_image(product_image: bytes, model: str | None = None) -> bytes:
@@ -64,8 +82,7 @@ async def generate_ad_image(product_image: bytes, model: str | None = None) -> b
     result = response.json()
     items = result.get("data") or []
     url = items[0].get("url") if items else None
-    if not url or not url.startswith("data:image"):
+    if not url:
         raise RuntimeError(f"이미지 생성 응답에 이미지 없음: {str(result)[:300]}")
-    #크레딧 기록 및 디코딩
     logger.info("이미지 생성 완료: model=%s, credits=%s", model, result.get("credits_charged"))
-    return shrink_to_jpeg(base64.b64decode(url.split(",",1)[1]))
+    return shrink_to_jpeg(await _fetch_image_bytes(url))
