@@ -16,6 +16,8 @@ IMAGE_GENERATION_ENABLED = os.getenv("IMAGE_GENERATION_ENABLED", "false").lower(
 GATEWAY_BASE_URL = os.getenv("GATEWAY_BASE_URL", "https://factchat-cloud.mindlogic.ai/v1/gateway")
 GATEWAY_API_KEY = os.getenv("GATEWAY_API_KEY")
 IMAGE_MODEL = os.getenv("IMAGE_MODEL", "gpt-image-2.5-sunburst")
+# 쉼표로 여러 개 지정 (4단계에서 사용). 비어 있으면 IMAGE_MODEL 하나만 사용
+IMAGE_MODELS = [m.strip() for m in os.getenv("IMAGE_MODELS", "").split(",") if m.strip()] or [IMAGE_MODEL]
 IMAGE_QUALITY = os.getenv("IMAGE_QUALITY", "low")
 GENERATE_TIMEOUT_SECONDS = 90
 
@@ -36,7 +38,8 @@ def _model_params(model: str) -> dict:
         return {"number_of_images": 1, "image_size": "1K", "aspect_ratio": "1:1"}
     return {"num_outputs": 1}
 
-async def generate_ad_image(product_image: bytes) -> bytes:
+async def generate_ad_image(product_image: bytes, model: str | None = None) -> bytes:
+    model = model or IMAGE_MODELS[0]
     # GATEWAY_API_KEY가 없으면 RuntimeError
     if not GATEWAY_API_KEY:
         raise RuntimeError("GATEWAY_API_KEY가 설정되지 않음")
@@ -64,5 +67,5 @@ async def generate_ad_image(product_image: bytes) -> bytes:
     if not url or not url.startswith("data:image"):
         raise RuntimeError(f"이미지 생성 응답에 이미지 없음: {str(result)[:300]}")
     #크레딧 기록 및 디코딩
-    logger.info("이미지 생성 완료: model=%s, credits=%s", IMAGE_MODEL, result.get("credits_charged"))
+    logger.info("이미지 생성 완료: model=%s, credits=%s", model, result.get("credits_charged"))
     return shrink_to_jpeg(base64.b64decode(url.split(",",1)[1]))
