@@ -1,6 +1,7 @@
 import base64
 import logging
 import os
+import asyncio
 
 import httpx
 from dotenv import load_dotenv
@@ -20,6 +21,7 @@ IMAGE_MODEL = os.getenv("IMAGE_MODEL", "gpt-image-2.5-sunburst")
 IMAGE_MODELS = [m.strip() for m in os.getenv("IMAGE_MODELS", "").split(",") if m.strip()] or [IMAGE_MODEL]
 IMAGE_QUALITY = os.getenv("IMAGE_QUALITY", "low")
 GENERATE_TIMEOUT_SECONDS = 90
+IMAGE_MODEL_TIMEOUT_SECONDS = int(os.getenv("IMAGE_MODEL_TIMEOUT_SECONDS", "60"))
 
 AD_PROMPT = (
     "Create a polished social media advertisement image for this travel product, using the attached photo as the base. "
@@ -86,3 +88,21 @@ async def generate_ad_image(product_image: bytes, model: str | None = None) -> b
         raise RuntimeError(f"이미지 생성 응답에 이미지 없음: {str(result)[:300]}")
     logger.info("이미지 생성 완료: model=%s, credits=%s", model, result.get("credits_charged"))
     return shrink_to_jpeg(await _fetch_image_bytes(url))
+
+async def generate_ad_image_candidates(product_image: bytes) -> list[tuple[str, bytes]]:
+    """IMAGE_MODELS를 병렬로 호출하고, 성공한 결과만 우선순위(설정 순서) 순으로 반환한다."""
+    async def one(model: str) -> bytes:
+        # 응답 다운로드까지 포함해 모델별로 시간 상한을 둔다
+        return await asyncio.wait_for(
+            generate_ad_image(product_image, model), IMAGE_MODEL_TIMEOUT_SECONDS
+        )
+
+    results = await asyncio.gather(*(one(m) for m in IMAGE_MODELS), return_exceptions=True)
+
+    candidates = []
+    for model, result in zip(IMAGE_MODELS, results):
+        if isinstance(result, BaseException):
+            logger.warning("이미지 모델 실패: model=%s, %s: %s", model, type(result).__name__, result)
+        else:
+            candidates.append((model, result))
+    return candidates
