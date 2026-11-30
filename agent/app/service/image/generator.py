@@ -63,10 +63,10 @@ async def generate_ad_image(product_image: bytes, model: str | None = None) -> b
         raise RuntimeError("GATEWAY_API_KEY가 설정되지 않음")
     # 요청: 공통 필드 + 모델별 파라미터
     body = {
-        "model": IMAGE_MODEL,
+        "model": model,
         "prompt": AD_PROMPT,
         "input_images": [to_data_url(product_image)],
-        **_model_params(IMAGE_MODEL),
+        **_model_params(model),
     }
     # 게이트웨이 호출
     async with httpx.AsyncClient(timeout=GENERATE_TIMEOUT_SECONDS) as client:
