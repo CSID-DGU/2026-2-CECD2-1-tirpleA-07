@@ -7,6 +7,7 @@ import httpx
 from dotenv import load_dotenv
 
 from app.util.image_io import shrink_to_jpeg, to_data_url
+from app.service.image.cache import cache_key, load_cached, save_cached
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -60,6 +61,15 @@ def _model_params(model: str) -> dict:
 
 async def generate_ad_image(product_image: bytes, model: str | None = None) -> bytes:
     model = model or IMAGE_MODELS[0]
+    params = _model_params(model)
+
+    # 데모용 캐시: 같은 입력·프롬프트·모델이면 API를 호출하지 않고 저장된 결과를 사용
+    key = cache_key(product_image, AD_PROMPT, model, params)
+    cached = load_cached(key)
+    if cached is not None:
+        logger.info("이미지 캐시 적중: model=%s", model)
+        return cached
+
     # GATEWAY_API_KEY가 없으면 RuntimeError
     if not GATEWAY_API_KEY:
         raise RuntimeError("GATEWAY_API_KEY가 설정되지 않음")
@@ -87,7 +97,9 @@ async def generate_ad_image(product_image: bytes, model: str | None = None) -> b
     if not url:
         raise RuntimeError(f"이미지 생성 응답에 이미지 없음: {str(result)[:300]}")
     logger.info("이미지 생성 완료: model=%s, credits=%s", model, result.get("credits_charged"))
-    return shrink_to_jpeg(await _fetch_image_bytes(url))
+    jpg = shrink_to_jpeg(await _fetch_image_bytes(url))
+    save_cached(key, jpg)
+    return jpg
 
 async def generate_ad_image_candidates(product_image: bytes) -> list[tuple[str, bytes]]:
     """IMAGE_MODELS를 병렬로 호출하고, 성공한 결과만 우선순위(설정 순서) 순으로 반환한다."""
