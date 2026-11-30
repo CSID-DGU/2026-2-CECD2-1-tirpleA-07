@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
@@ -12,6 +13,7 @@ from app.service.review import product_reviewing, review_draft
 from app.util.discord_logger import discord_send_message
 from app.util.sns_adapter import call_facebook_api
 from app.util.image_io import load_product_image
+from app.service.image import IMAGE_GENERATION_ENABLED, generate_ad_image_candidates, save_ad_image
 
 import asyncio
 from app.service.image import IMAGE_GENERATION_ENABLED, generate_ad_image, save_ad_image
@@ -122,6 +124,7 @@ async def start_review_flow(body: ReviewRequest):
 @router.post("/generate", response_model=AgentResult)
 async def generate(body: GenerateRequest) -> AgentResult:
     tag = f"eventId: {body.event_id} / attemptId: {body.attempt_id}"
+    started = time.perf.counter()
     _notify(
         "🚀 Agent Generation Started",
         f"- {body.event_type.value} 유형 이벤트 수신\n- {tag}",
@@ -144,11 +147,13 @@ async def generate(body: GenerateRequest) -> AgentResult:
             image_task.cancel()          # 문구가 실패했으면 이미지도 필요 없음
         return AgentResult.failed(body.attempt_id, FailedStage.MARKETING, _describe(e))
 
+    logger.info("문구 생성 %.1fs (%s)", time.perf_counter() -started, tag)
     if image_task is not None:
         image_url = await image_task
         if image_url is not None:
             draft = draft.model_copy(update={"image_url": image_url})
 
+    logger.info("이미지 대기 포함 %.1fs (%s)", time.perf_counter() - started, tag)
     _notify("✨ Marketing Content Generated", draft.model_dump_json(exclude_none=True), 9109759)
 
     try:
@@ -157,6 +162,7 @@ async def generate(body: GenerateRequest) -> AgentResult:
         logger.exception("심의 단계 실패 (%s)", tag)
         return AgentResult.failed(body.attempt_id, FailedStage.REVIEW, _describe(e))
 
+    logger.info("심의 완료, 총 %.1fs (%s)", time.perf_counter() - started, tag)
     _notify(
         "🔍 Content Reviewed",
         f"- 판정: {'승인' if outcome.accepted else '거절'}\n- {tag}\n\n{outcome.review.reason}",
@@ -168,9 +174,15 @@ async def generate(body: GenerateRequest) -> AgentResult:
     return AgentResult.rejected(body.attempt_id, draft, outcome.review)
 
 # 실패해도 광고를 막지 않는 래퍼 함수
+# 실패해도 광고를 막지 않는 래퍼 함수
 async def _make_ad_image(product_image: bytes, tag: str) -> str | None:
     try:
-        return save_ad_image(await generate_ad_image(product_image))
+        candidates = await generate_ad_image_candidates(product_image)
+        if not candidates:
+            raise RuntimeError("모든 이미지 모델이 실패함")
+        model, data = candidates[0]     # 설정 순서상 우선순위가 가장 높은 성공 결과
+        logger.info("이미지 선택: model=%s, 성공 후보=%d (%s)", model, len(candidates), tag)
+        return save_ad_image(data)
     except Exception as e:
         logger.exception("광고 이미지 생성 실패, 이미지 없이 진행 (%s)", tag)
         _notify("🖼️ Image Generation Failed", f"- {tag}\n- {_describe(e)[:500]}", 15105570)
