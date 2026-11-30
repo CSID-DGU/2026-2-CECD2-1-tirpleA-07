@@ -19,11 +19,14 @@ IMAGE_MODEL = os.getenv("IMAGE_MODEL", "gpt-image-2.5-sunburst")
 IMAGE_QUALITY = os.getenv("IMAGE_QUALITY", "low")
 GENERATE_TIMEOUT_SECONDS = 90
 
-MOOD_PROMPT = (
-    "Turn this travel product photo into a premium social media advertisement image. "
-    "Keep the main landmark, scenery and composition of the original photo recognizable and undistorted. "
-    "Only enhance lighting, color grading and mood to feel inviting and aspirational. "
-    "Do not add any text, letters, logos, watermarks or people's faces."
+AD_PROMPT = (
+    "Create a polished social media advertisement image for this travel product, using the attached photo as the base. "
+    "Keep the main landmark or subject exactly as it appears: same shape, structure and location. "
+    "Keep the camera angle and overall composition recognizable. "
+    "Elevate it into an eye-catching ad with dramatic golden-hour or vivid lighting, rich color grading, "
+    "depth and a clean, uncluttered foreground, so it feels inviting and aspirational. "
+    "Do not add or remove buildings or landmarks. "
+    "Do not add any text, letters, logos, watermarks or recognizable faces."
 )
 
 def _model_params(model: str) -> dict:
@@ -40,7 +43,7 @@ async def generate_ad_image(product_image: bytes) -> bytes:
     # 요청: 공통 필드 + 모델별 파라미터
     body = {
         "model": IMAGE_MODEL,
-        "prompt": MOOD_PROMPT,
+        "prompt": AD_PROMPT,
         "input_images": [to_data_url(product_image)],
         **_model_params(IMAGE_MODEL),
     }
