@@ -99,7 +99,8 @@ class AdvertisementControllerTest {
     @Test
     void 상세는_시도와_심의_근거와_재시도_가능_여부를_응답한다() throws Exception {
         AdGenerationDto generation = new AdGenerationDto(CONTENT, null, "허위 표현", 0,
-                List.of(new AdGenerationDto.Vote(false, "허위 표현")),
+                List.of(new AdGenerationDto.Vote(false, "허위 표현", List.of(
+                        new AdGenerationDto.Check("3", true, "효능 단정", List.of("100% 효과"))))),
                 List.of(new AdGenerationDto.Issue("body", "100% 효과", "효능을 단정하는 표현")));
         AdAttemptDto attempt = new AdAttemptDto(101L, AttemptType.GENERATE, AttemptTrigger.AUTO,
                 AttemptResult.REJECTED, null, null, AT, AT.plusSeconds(40), generation);
@@ -120,6 +121,9 @@ class AdvertisementControllerTest {
                 .andExpect(jsonPath("$.attempts[0].generation.selectedVote").value(0))
                 .andExpect(jsonPath("$.attempts[0].generation.votes[0].isAccepted").value(false))
                 .andExpect(jsonPath("$.attempts[0].generation.votes[0].accepted").doesNotExist())
+                .andExpect(jsonPath("$.attempts[0].generation.votes[0].checks[0].item").value("3"))
+                .andExpect(jsonPath("$.attempts[0].generation.votes[0].checks[0].violated").value(true))
+                .andExpect(jsonPath("$.attempts[0].generation.votes[0].checks[0].phrases[0]").value("100% 효과"))
                 .andExpect(jsonPath("$.attempts[0].generation.issues[0].phrase").value("100% 효과"))
                 .andExpect(jsonPath("$.post").value(nullValue()))
                 .andExpect(jsonPath("$.retryable").value(false))

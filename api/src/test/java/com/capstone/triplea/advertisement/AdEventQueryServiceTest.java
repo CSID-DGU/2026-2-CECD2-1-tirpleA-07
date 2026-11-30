@@ -220,7 +220,7 @@ class AdEventQueryServiceTest {
         AdGenerationDto generation = queryService.findEvent(pendingId).attempts().get(0).generation();
 
         assertThat(generation.votes()).containsExactly(
-                new AdGenerationDto.Vote(false, "과장"), new AdGenerationDto.Vote(true, "문제 없음"));
+                new AdGenerationDto.Vote(false, "과장", List.of()), new AdGenerationDto.Vote(true, "문제 없음", List.of()));
     }
 
     @Test
