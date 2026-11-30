@@ -17,6 +17,9 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
 )
 
+# httpx는 INFO에서 서명된 이미지 URL(쿼리 포함)까지 로그에 남기므로 WARNING 이상만 출력
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 logger = logging.getLogger(__name__)
 
 
