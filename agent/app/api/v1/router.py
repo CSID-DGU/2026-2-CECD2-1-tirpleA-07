@@ -16,7 +16,6 @@ from app.util.image_io import load_product_image
 from app.service.image import IMAGE_GENERATION_ENABLED, generate_ad_image_candidates, save_ad_image
 
 import asyncio
-from app.service.image import IMAGE_GENERATION_ENABLED, generate_ad_image, save_ad_image
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +123,7 @@ async def start_review_flow(body: ReviewRequest):
 @router.post("/generate", response_model=AgentResult)
 async def generate(body: GenerateRequest) -> AgentResult:
     tag = f"eventId: {body.event_id} / attemptId: {body.attempt_id}"
-    started = time.perf.counter()
+    started = time.perf_counter()
     _notify(
         "🚀 Agent Generation Started",
         f"- {body.event_type.value} 유형 이벤트 수신\n- {tag}",
@@ -173,7 +172,6 @@ async def generate(body: GenerateRequest) -> AgentResult:
         return AgentResult.approved(body.attempt_id, draft, outcome.content, outcome.review)
     return AgentResult.rejected(body.attempt_id, draft, outcome.review)
 
-# 실패해도 광고를 막지 않는 래퍼 함수
 # 실패해도 광고를 막지 않는 래퍼 함수
 async def _make_ad_image(product_image: bytes, tag: str) -> str | None:
     try:
