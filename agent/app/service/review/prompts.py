@@ -29,6 +29,7 @@ SYSTEM_PROMPT = """
   "body": "string",
   "cta": "string",
   "hashtags": ["string", ...],
+  "checks": [{"item": "string", "violated": bool, "reason": "string", "phrases": ["string", ...]}, ...],
   "reason": "string"
   "is_accepted": bool,
 }
@@ -38,6 +39,7 @@ SYSTEM_PROMPT = """
 - body: 5~7문장, 감정적 언어, 가격 넛지, 이모지 4~5개
 - cta: 행동 동사 + 혜택, 이모지 1개, 40자 이내
 - hashtags: 6~10개, 반드시 # 포함, 목적지 + 테마 + 여행문화 태그 혼합
+- checks: 단계별 검수 결과. 하위 단계를 포함해 단계마다 하나씩 반드시 8개 (item은 "1", "1-1", "1-2", "1-3", "2", "3", "4", "5"). violated는 해당 단계에 해당사항이 있으면 true, reason은 해당 단계의 사고과정과 판단 근거, phrases는 해당 단계의 문제 문구로 반드시 원문에 있는 그대로 복사한 부분 문자열이어야 하며 해당사항이 없으면 빈 배열
 - reason: 게시글에 포함되지 않음, 검수를 통해 변경된 이유에 관한 서술
 - is_accepted: 심의 승인 여부
 """
