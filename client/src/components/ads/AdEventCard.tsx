@@ -32,21 +32,28 @@ const STEP_ICON: Record<StepStatus, React.ReactNode> = {
   pending: <Circle />,
 };
 
+function stepTime(step: PipelineStep, eventDate: Date | null) {
+  if (!step.at) return step.status === "pending" ? "—" : null;
+  return eventDate && isSameDay(step.at, eventDate)
+    ? formatTime(step.at)
+    : `${pad(step.at.getMonth() + 1)}.${pad(step.at.getDate())} ${formatTime(step.at)}`;
+}
+
+const lineStatus = (step: PipelineStep) => (step.status === "done" ? undefined : step.status);
+
+// 시각은 줄 오른쪽 끝 정렬, 글자색은 줄 상태(완료·실패·대기)를 따라감
+function StepTime({ time }: { time: string | null }) {
+  if (!time) return null;
+  return <TraceDescription className="ml-auto text-inherit">{time}</TraceDescription>;
+}
+
 // trace 원본 그대로 쓰고, 시각만 줄 오른쪽 끝에 정렬
-function StepLine({ step, eventDate }: { step: PipelineStep; eventDate: Date | null }) {
-  const time = step.at
-    ? eventDate && isSameDay(step.at, eventDate)
-      ? formatTime(step.at)
-      : `${pad(step.at.getMonth() + 1)}.${pad(step.at.getDate())} ${formatTime(step.at)}`
-    : step.status === "pending"
-      ? "—"
-      : null;
+function StepLine({ step, time }: { step: PipelineStep; time?: string | null }) {
   return (
-    <TraceLine status={step.status === "done" ? undefined : step.status} className="w-full">
+    <TraceLine status={lineStatus(step)} className={time !== undefined ? "w-full" : undefined}>
       <TraceIcon>{STEP_ICON[step.status]}</TraceIcon>
       <TraceTitle>{step.label}</TraceTitle>
-      {/* 시각은 오른쪽 끝 정렬, 글자색은 줄 상태(완료·실패·대기)를 따라감 */}
-      {time && <TraceDescription className="ml-auto text-inherit">{time}</TraceDescription>}
+      {time !== undefined && <StepTime time={time} />}
     </TraceLine>
   );
 }
@@ -57,19 +64,26 @@ function PipelineTrace({ event }: { event: AdEventDetail }) {
     // trace는 놓이는 영역에서 글자 크기를 정하는 전제 (단계 줄만 자체 text-sm).
     // 펼친 사유도 단계와 같은 14px이 되도록 영역에 text-sm 지정
     <Trace className="text-sm">
-      {getPipelineSteps(event).map((step) =>
-        step.detail ? (
-          // 실패·반려 단계는 눌러서 사유를 펼침
+      {getPipelineSteps(event).map((step) => {
+        const time = stepTime(step, eventDate);
+        if (!step.detail) return <StepLine key={step.key} step={step} time={time} />;
+        // 실패·반려 단계는 눌러서 사유를 펼침.
+        // 펼침 버튼은 안의 내용 맨 뒤에 화살표를 붙이므로, 시각은 버튼 밖에 두어
+        // 화살표가 원본처럼 항목 이름 바로 뒤에 오고 시각 정렬도 다른 줄과 맞게 함
+        return (
           <TraceCollapsible key={step.key}>
-            <TraceCollapsibleTrigger className="w-full max-w-full">
-              <StepLine step={step} eventDate={eventDate} />
-            </TraceCollapsibleTrigger>
+            <div className="flex items-center">
+              <TraceCollapsibleTrigger>
+                <StepLine step={step} />
+              </TraceCollapsibleTrigger>
+              <TraceLine status={lineStatus(step)} className="ml-auto">
+                <StepTime time={time} />
+              </TraceLine>
+            </div>
             <TraceCollapsibleContent>{step.detail}</TraceCollapsibleContent>
           </TraceCollapsible>
-        ) : (
-          <StepLine key={step.key} step={step} eventDate={eventDate} />
-        )
-      )}
+        );
+      })}
     </Trace>
   );
 }
