@@ -43,7 +43,7 @@ public class AdGeneration {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "votes")
-    private JsonNode votes;             // 투표별 판정·사유 [{isAccepted, reason}] (해석하지 않음)
+    private JsonNode votes;             // 투표별 판정·사유·항목별 판정 [{isAccepted, reason, checks}] (해석하지 않음)
 
     private AdGeneration(AdAttempt attempt, AdContent draft, AdContent content,
                          String reviewReason, Integer selectedVote, JsonNode votes) {

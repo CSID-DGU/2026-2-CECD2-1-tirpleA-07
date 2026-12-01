@@ -20,7 +20,16 @@ public record AdGenerationDto(
 ) {
     public record Vote(
             @JsonProperty("isAccepted") Boolean isAccepted,
-            String reason
+            String reason,
+            List<Check> checks  // 심의 항목별 판정 (없으면 빈 목록)
+    ) {
+    }
+
+    public record Check(
+            String item,            // 심의 항목 번호 (1-1, 2, ...)
+            Boolean violated,
+            String reason,
+            List<String> phrases    // 모델이 지목한 문제 문구 (원문 일치 여부는 issues에서 확인)
     ) {
     }
 
@@ -44,7 +53,7 @@ public record AdGenerationDto(
         );
     }
 
-    // votes는 agent가 준 JSON을 그대로 저장한 값이라, 응답에서는 판정과 사유만 꺼내 형식을 고정함
+    // votes는 agent가 준 JSON을 그대로 저장한 값이라, 응답에서는 판정·사유·항목별 판정만 꺼내 형식을 고정함
     // 형식이 다른 원소도 빼지 않음 (selectedVote 인덱스가 어긋나지 않게). 배열이 아니면 빈 목록
     static List<Vote> toVotes(JsonNode votes) {
         List<Vote> result = new ArrayList<>();
@@ -56,8 +65,45 @@ public record AdGenerationDto(
             JsonNode reason = vote.get("reason");
             result.add(new Vote(
                     accepted != null && accepted.isBoolean() ? accepted.booleanValue() : null,
-                    reason != null && reason.isTextual() ? reason.textValue() : null));
+                    reason != null && reason.isTextual() ? reason.textValue() : null,
+                    toChecks(vote.get("checks"))));
         }
         return result;
+    }
+
+    // checks가 배열이 아니면 빈 목록, 객체가 아닌 원소는 건너뜀. 형식이 다른 값은 null, 문자열이 아닌 문구는 버림
+    static List<Check> toChecks(JsonNode checks) {
+        List<Check> result = new ArrayList<>();
+        if (checks == null || !checks.isArray()) {
+            return result;
+        }
+        for (JsonNode check : checks) {
+            if (!check.isObject()) {
+                continue;
+            }
+            JsonNode violated = check.get("violated");
+            result.add(new Check(
+                    textOrNull(check.get("item")),
+                    violated != null && violated.isBoolean() ? violated.booleanValue() : null,
+                    textOrNull(check.get("reason")),
+                    toPhrases(check.get("phrases"))));
+        }
+        return result;
+    }
+
+    private static List<String> toPhrases(JsonNode phrases) {
+        List<String> result = new ArrayList<>();
+        if (phrases != null && phrases.isArray()) {
+            for (JsonNode phrase : phrases) {
+                if (phrase.isTextual()) {
+                    result.add(phrase.textValue());
+                }
+            }
+        }
+        return result;
+    }
+
+    private static String textOrNull(JsonNode node) {
+        return node != null && node.isTextual() ? node.textValue() : null;
     }
 }

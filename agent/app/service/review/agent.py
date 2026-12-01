@@ -93,7 +93,7 @@ async def review_draft(
     for _ in range(MAX_PARSE_ATTEMPTS):
         contents = await request_review(event_type, is_sample, product_new, product_old, marketing_content)
         try:
-            outcome = build_outcome([parse_json_object(content) for content in contents])
+            outcome = build_outcome([parse_json_object(content) for content in contents], draft)
         except ValueError as e:     # JSON 파싱 실패, 판정·필수 필드 누락 (ValidationError 포함)
             last_error = e
             continue

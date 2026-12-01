@@ -34,10 +34,19 @@ class AdContent(CamelModel):
     image_url: str | None = None
 
 
+# 심의 항목 1개의 판정 (item: "1", "1-1", ... 심의 프롬프트의 단계 번호)
+class Check(CamelModel):
+    item: str
+    violated: bool
+    reason: str
+    phrases: list[str] = []     # 모델이 지목한 문제 문구 (원문 일치 여부는 검증 전)
+
+
 # 투표 1개의 판정과 사유
 class Vote(CamelModel):
     is_accepted: bool
     reason: str
+    checks: list[Check] = []
 
 
 # 심의가 찾아낸 위반 사항
