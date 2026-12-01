@@ -1,4 +1,4 @@
-import { ArrowRight, BadgePercent, Circle, CircleCheck, CircleX, ImageIcon, LoaderCircle, Sparkles } from "lucide-react";
+import { ArrowRight, BadgePercent, Circle, CircleCheck, CircleX, ImageIcon, LoaderCircle, ShieldAlert, Sparkles } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -29,6 +29,7 @@ const STEP_ICON: Record<StepStatus, React.ReactNode> = {
   done: <CircleCheck />,
   running: <LoaderCircle className="animate-spin" />,
   error: <CircleX />,
+  rejected: <ShieldAlert />,
   pending: <Circle />,
 };
 
@@ -39,7 +40,13 @@ function stepTime(step: PipelineStep, eventDate: Date | null) {
     : `${pad(step.at.getMonth() + 1)}.${pad(step.at.getDate())} ${formatTime(step.at)}`;
 }
 
-const lineStatus = (step: PipelineStep) => (step.status === "done" ? undefined : step.status);
+// trace의 status는 running·error·pending만 있어 반려는 status 없이 색을 직접 지정.
+// 펼침 버튼 hover 시 글자를 진하게 하는 원본 규칙도 덮어써 실패(빨강)처럼 색을 유지
+const lineStatus = (step: PipelineStep) =>
+  step.status === "done" || step.status === "rejected" ? undefined : step.status;
+const REJECTED_LINE = "text-warning in-[a:hover,button:hover]:text-warning";
+const lineClass = (step: PipelineStep, extra?: string) =>
+  [step.status === "rejected" ? REJECTED_LINE : "", extra ?? ""].join(" ").trim() || undefined;
 
 // 시각은 줄 오른쪽 끝 정렬, 글자색은 줄 상태(완료·실패·대기)를 따라감
 function StepTime({ time }: { time: string | null }) {
@@ -50,7 +57,7 @@ function StepTime({ time }: { time: string | null }) {
 // trace 원본 그대로 쓰고, 시각만 줄 오른쪽 끝에 정렬
 function StepLine({ step, time }: { step: PipelineStep; time?: string | null }) {
   return (
-    <TraceLine status={lineStatus(step)} className={time !== undefined ? "w-full" : undefined}>
+    <TraceLine status={lineStatus(step)} className={lineClass(step, time !== undefined ? "w-full" : undefined)}>
       <TraceIcon>{STEP_ICON[step.status]}</TraceIcon>
       <TraceTitle>{step.label}</TraceTitle>
       {time !== undefined && <StepTime time={time} />}
@@ -73,10 +80,13 @@ function PipelineTrace({ event }: { event: AdEventDetail }) {
         return (
           <TraceCollapsible key={step.key}>
             <div className="flex items-center">
-              <TraceCollapsibleTrigger>
+              {/* 화살표 아이콘은 버튼 글자색을 따르므로 반려일 때 버튼 색도 지정 */}
+              <TraceCollapsibleTrigger
+                className={step.status === "rejected" ? "text-warning hover:text-warning" : undefined}
+              >
                 <StepLine step={step} />
               </TraceCollapsibleTrigger>
-              <TraceLine status={lineStatus(step)} className="ml-auto">
+              <TraceLine status={lineStatus(step)} className={lineClass(step, "ml-auto")}>
                 <StepTime time={time} />
               </TraceLine>
             </div>

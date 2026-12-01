@@ -1,7 +1,8 @@
 import { AdAttempt, AdContent, AdEventDetail, FailedStage } from "@/types/adEvent";
 
 // 광고 파이프라인 단계. 백엔드에서 생성과 심의는 agent 호출 한 번(GENERATE 시도)이라 한 단계로 묶음
-export type StepStatus = "done" | "running" | "error" | "pending";
+// rejected: 심의 반려(정상 처리된 판정 결과, 종료). error: 시스템 실패(재시도 가능)
+export type StepStatus = "done" | "running" | "error" | "rejected" | "pending";
 
 export type PipelineStep = {
   key: "detect" | "generate" | "publish";
@@ -9,7 +10,7 @@ export type PipelineStep = {
   status: StepStatus;
   /** 단계가 끝난 시각 (없으면 null) */
   at: Date | null;
-  /** 실패·반려 사유 (error일 때만) */
+  /** 실패·반려 사유 (error, rejected일 때만) */
   detail: string | null;
 };
 
@@ -52,7 +53,7 @@ function generateStep(event: AdEventDetail): PipelineStep {
     case "REJECTED":
       return {
         ...base,
-        status: "error",
+        status: "rejected",
         at,
         detail: `심의 반려${attempt.generation?.reviewReason ? `: ${attempt.generation.reviewReason}` : ""}`,
       };

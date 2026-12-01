@@ -39,6 +39,9 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 
+  /* 경고 (예: 심의 반려). 시스템 오류(destructive)와 구분 */
+  --warning: oklch(0.666 0.179 58.318); /* amber-600 */
+
   /* 광고 이벤트 타입 색 (EventType: DISCOUNT, NEW) */
   --event-discount: oklch(0.623 0.214 259.815); /* blue-500 */
   --event-new: oklch(0.596 0.145 163.225); /* emerald-600 */
@@ -87,6 +90,8 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 
+  --warning: oklch(0.828 0.189 84.429); /* amber-400 */
+
   --event-discount: oklch(0.707 0.165 254.624); /* blue-400 */
   --event-new: oklch(0.765 0.177 163.223); /* emerald-400 */
 
@@ -133,6 +138,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  --color-warning: var(--warning);
   --color-event-discount: var(--event-discount);
   --color-event-new: var(--event-new);
 
