@@ -7,7 +7,7 @@ import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-const FRAME = "relative aspect-3/2 w-full overflow-hidden rounded-[24px] border border-dashed bg-muted";
+const FRAME = "relative aspect-3/2 w-full overflow-hidden rounded-[20px] border border-dashed bg-muted";
 const IMAGE_RADIUS = 8;
 
 type Size = { width: number; height: number };
