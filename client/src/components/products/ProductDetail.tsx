@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProductEditor } from "@/contexts/ProductEditorContext";
 import { useProduct } from "@/hooks/use-product";
+import ProductAdHistory from "./ProductAdHistory";
 import { ProductImageViewer } from "./ProductImageViewer";
 
 // dl 안의 한 항목(div 그룹). children은 라벨 오른쪽에 놓일 dd들, detail은 라벨 아래에 놓일 dd
@@ -110,8 +111,7 @@ export default function ProductDetail({ id }: { id: number }) {
   return (
     <div className="relative min-h-0 flex-1">
       <div className="h-full overflow-y-auto">
-        {/* pb-20: 하단 플로팅 버튼에 내용이 가리지 않게 */}
-        <article className="flex flex-col gap-4 px-5 pt-1 pb-20">
+        <article className="flex flex-col gap-4 px-5 pt-1 pb-6">
           <header className="flex flex-col gap-1">
             <h2 className="text-2xl font-medium break-keep">{product.name}</h2>
             <p className="text-sm text-muted-foreground">상품 #{product.id}</p>
@@ -148,6 +148,14 @@ export default function ProductDetail({ id }: { id: number }) {
             />
           </dl>
         </article>
+
+        {/* 상품 정보와 광고 기록을 나누는 띠 */}
+        <div className="h-2 bg-muted" />
+
+        {/* pb-20: 하단 플로팅 버튼에 내용이 가리지 않게 */}
+        <div className="px-5 pt-6 pb-20">
+          <ProductAdHistory productId={product.id} />
+        </div>
       </div>
 
       <Button
