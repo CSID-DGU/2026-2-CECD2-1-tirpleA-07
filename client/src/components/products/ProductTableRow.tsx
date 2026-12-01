@@ -27,18 +27,22 @@ export function ProductTableRow({ product, isSelected, onSelect }: ProductTableR
       className="cursor-pointer outline-none focus-visible:bg-muted/50"
     >
       <TableCell className="py-1.5">
-        <div className="flex size-9 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
-          {product.imageUrl ? (
-            // 외부 URL을 그대로 쓰므로 next/image 대신 img 사용
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.imageUrl} alt="" className="size-full object-cover" />
-          ) : (
-            <ImageIcon className="size-4" />
-          )}
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
+            {product.imageUrl ? (
+              // 외부 URL을 그대로 쓰므로 next/image 대신 img 사용
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={product.imageUrl} alt="" className="size-full object-cover" />
+            ) : (
+              <ImageIcon className="size-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="truncate">{product.name}</div>
+            <div className="text-xs text-muted-foreground tabular-nums">#{product.id}</div>
+          </div>
         </div>
       </TableCell>
-      <TableCell className="text-center tabular-nums">{product.id}</TableCell>
-      <TableCell className="truncate">{product.name}</TableCell>
       <TableCell className="truncate">{product.category}</TableCell>
       <TableCell className="py-1.5 text-right tabular-nums">
         {isDiscounted && (

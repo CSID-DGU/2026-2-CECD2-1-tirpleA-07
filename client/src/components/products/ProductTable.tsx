@@ -41,9 +41,7 @@ const SORT_OPTIONS: { value: SortType; label: string }[] = [
 ];
 
 const COLUMNS: { label: string; className?: string }[] = [
-  { label: "이미지", className: "w-14" },
-  { label: "ID", className: "w-14 text-center" },
-  { label: "상품 명" },
+  { label: "상품 명" }, // 썸네일 + 상품명 + #ID
   { label: "카테고리", className: "w-24" },
   { label: "가격", className: "w-28 text-right" },
   { label: "수량", className: "w-20 text-right" },
@@ -180,12 +178,12 @@ export default function ProductTable({
         )}
       </InputGroup>
 
-      {/* 테이블 영역만 스크롤. 고정 너비 열 합계(400px) + 상품 명 최소 160px라 좁으면 가로 스크롤 */}
+      {/* 테이블 영역만 스크롤. 고정 너비 열 합계(288px) + 상품 명 최소 192px라 좁으면 가로 스크롤 */}
       <Table
         ref={tableRef}
         aria-busy={isLoading}
         containerClassName="min-h-0 flex-1 overflow-auto border-b"
-        className={`min-w-140 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
+        className={`min-w-120 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
       >
         {/* 스크롤해도 머리글 고정. border-collapse에서 sticky 행의 border가 따라오지 않아 그림자로 구분선 표시 */}
         <TableHeader className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--color-border)] [&_tr]:border-b-0">
