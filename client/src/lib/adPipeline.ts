@@ -1,0 +1,97 @@
+import { AdAttempt, AdContent, AdEventDetail, FailedStage } from "@/types/adEvent";
+
+// 광고 파이프라인 단계. 백엔드에서 생성과 심의는 agent 호출 한 번(GENERATE 시도)이라 한 단계로 묶음
+export type StepStatus = "done" | "running" | "error" | "pending";
+
+export type PipelineStep = {
+  key: "detect" | "generate" | "publish";
+  label: string;
+  status: StepStatus;
+  /** 단계가 끝난 시각 (없으면 null) */
+  at: Date | null;
+  /** 실패·반려 사유 (error일 때만) */
+  detail: string | null;
+};
+
+const FAILED_STAGE_LABEL: Record<FailedStage, string> = {
+  AGENT_CALL: "에이전트 호출 실패",
+  MARKETING: "광고 문구 생성 실패",
+  REVIEW: "심의 실패",
+  PUBLISH: "발행 실패",
+};
+
+/** 타임존 없는 LocalDateTime 문자열을 로컬 시각으로 파싱 (Safari는 소수점 6자리를 못 읽어서 직접 파싱) */
+export function parseLocalDateTime(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return null;
+  const [, y, mo, d, h, mi, s] = m;
+  return new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s ?? 0));
+}
+
+function latest(attempts: AdAttempt[], type: AdAttempt["attemptType"]) {
+  // attempts는 시작 순서(오래된 것부터)
+  return attempts.filter((a) => a.attemptType === type).at(-1) ?? null;
+}
+
+function failureDetail(attempt: AdAttempt) {
+  const stage = attempt.failedStage ? FAILED_STAGE_LABEL[attempt.failedStage] : "처리 실패";
+  return attempt.errorMessage ? `${stage}: ${attempt.errorMessage}` : stage;
+}
+
+function generateStep(event: AdEventDetail): PipelineStep {
+  const base = { key: "generate", label: "광고 생성 및 심의" } as const;
+  const attempt = latest(event.attempts, "GENERATE");
+  if (!attempt) return { ...base, status: "pending", at: null, detail: null };
+  const at = parseLocalDateTime(attempt.finishedAt);
+  switch (attempt.result) {
+    case null:
+      return { ...base, status: "running", at: null, detail: null };
+    case "SUCCESS":
+      return { ...base, status: "done", at, detail: null };
+    case "REJECTED":
+      return {
+        ...base,
+        status: "error",
+        at,
+        detail: `심의 반려${attempt.generation?.reviewReason ? `: ${attempt.generation.reviewReason}` : ""}`,
+      };
+    default:
+      return { ...base, status: "error", at, detail: failureDetail(attempt) };
+  }
+}
+
+function publishStep(event: AdEventDetail): PipelineStep {
+  const base = { key: "publish", label: "발행" } as const;
+  if (event.post) {
+    return { ...base, status: "done", at: parseLocalDateTime(event.post.createdAt), detail: null };
+  }
+  const attempt = latest(event.attempts, "PUBLISH");
+  if (!attempt) return { ...base, status: "pending", at: null, detail: null };
+  if (attempt.result === null) return { ...base, status: "running", at: null, detail: null };
+  if (attempt.result === "SUCCESS") {
+    return { ...base, status: "done", at: parseLocalDateTime(attempt.finishedAt), detail: null };
+  }
+  return { ...base, status: "error", at: parseLocalDateTime(attempt.finishedAt), detail: failureDetail(attempt) };
+}
+
+export function getPipelineSteps(event: AdEventDetail): PipelineStep[] {
+  return [
+    { key: "detect", label: "이벤트 감지", status: "done", at: parseLocalDateTime(event.createdAt), detail: null },
+    generateStep(event),
+    publishStep(event),
+  ];
+}
+
+/** 미리보기 문구: 게시물 > 승인된 문구 > 마지막 초안 순 */
+export function getPreviewContent(event: AdEventDetail): AdContent | null {
+  if (event.post?.content) return event.post.content;
+  const generations = event.attempts.map((a) => a.generation).filter((g) => g !== null);
+  const last = generations.at(-1);
+  return last?.content ?? last?.draft ?? null;
+}
+
+/** 수동·복구 재시도 횟수 (상품 변경으로 자동 시작된 시도는 제외) */
+export function getRetryCount(event: AdEventDetail) {
+  return event.attempts.filter((a) => a.triggerType !== "AUTO").length;
+}
