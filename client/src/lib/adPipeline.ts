@@ -10,7 +10,7 @@ export type PipelineStep = {
   status: StepStatus;
   /** 단계가 끝난 시각 (없으면 null) */
   at: Date | null;
-  /** 실패·반려 사유 (error, rejected일 때만) */
+  /** 실패·반려 사유 (error, rejected, 자동 재시도 대기 중인 running일 때) */
   detail: string | null;
 };
 
@@ -40,6 +40,19 @@ function failureDetail(attempt: AdAttempt) {
   return attempt.errorMessage ? `${stage}: ${attempt.errorMessage}` : stage;
 }
 
+// 실패한 시도의 단계. 이벤트가 아직 PENDING이면 백엔드가 자동 재시도를 남겨 둔 것이라
+// (복구 스케줄러가 다시 시도, 수동 재시도는 불가) 실패 대신 진행 중으로 보여주고 직전 실패 사유는 펼쳐서 확인
+function failedStep(
+  base: Pick<PipelineStep, "key" | "label">,
+  event: AdEventDetail,
+  attempt: AdAttempt
+): PipelineStep {
+  if (event.status === "PENDING") {
+    return { ...base, status: "running", at: null, detail: `직전 시도 실패: ${failureDetail(attempt)}` };
+  }
+  return { ...base, status: "error", at: parseLocalDateTime(attempt.finishedAt), detail: failureDetail(attempt) };
+}
+
 function generateStep(event: AdEventDetail): PipelineStep {
   const base = { key: "generate", label: "광고 생성 및 심의" } as const;
   const attempt = latest(event.attempts, "GENERATE");
@@ -58,7 +71,7 @@ function generateStep(event: AdEventDetail): PipelineStep {
         detail: `심의 반려${attempt.generation?.reviewReason ? `: ${attempt.generation.reviewReason}` : ""}`,
       };
     default:
-      return { ...base, status: "error", at, detail: failureDetail(attempt) };
+      return failedStep(base, event, attempt);
   }
 }
 
@@ -73,7 +86,7 @@ function publishStep(event: AdEventDetail): PipelineStep {
   if (attempt.result === "SUCCESS") {
     return { ...base, status: "done", at: parseLocalDateTime(attempt.finishedAt), detail: null };
   }
-  return { ...base, status: "error", at: parseLocalDateTime(attempt.finishedAt), detail: failureDetail(attempt) };
+  return failedStep(base, event, attempt);
 }
 
 export function getPipelineSteps(event: AdEventDetail): PipelineStep[] {
