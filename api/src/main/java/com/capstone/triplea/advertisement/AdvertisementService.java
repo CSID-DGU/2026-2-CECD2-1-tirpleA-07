@@ -250,7 +250,8 @@ public class AdvertisementService {
     // 시도 시작 전 이벤트 선점: PENDING이고 진행 중인 시도가 없어야 하며, version 증가로 동시 시작을 막음
     // 시작할 수 없는 경우는 오류와 구분되도록 AttemptStartRejectedException으로 알림
     private AdEvent occupyEvent(Long eventId) {
-        AdEvent event = findEvent(eventId);
+        AdEvent event = adEventRepository.findWithForceIncrementById(eventId)
+                .orElseThrow(() -> new IllegalStateException("광고 이벤트 없음: eventId=" + eventId));
         if (event.getStatus() != AdEventStatus.PENDING) {
             throw new AttemptStartRejectedException(
                     "이벤트가 PENDING이 아님: eventId=" + eventId + ", status=" + event.getStatus());
