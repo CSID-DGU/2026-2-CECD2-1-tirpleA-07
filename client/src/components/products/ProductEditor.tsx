@@ -7,21 +7,22 @@ import { CircleCheck, RotateCcw, Save } from "lucide-react";
 import { Product } from "@/types/product";
 import { productSchema, ProductFormValues, DEFAULT_PRODUCT_FORM_VALUES } from "@/types/productSchema";
 import { productService } from "@/services/productService";
-import { useInspector } from "@/contexts/InspectorContext";
 import { ProductImage } from "./ProductImage";
 import { ProductForm } from "./ProductForm";
 import { Button } from "../common/Button";
 
 type ProductEditorProps = {
   product?: Product;
+  /** 저장·삭제가 끝난 뒤 호출 (목록·상세 새로고침과 모달 닫기는 호출한 쪽에서 처리) */
+  onSaved: () => void;
 };
 
 export default function ProductEditor({
   product,
+  onSaved,
 }: ProductEditorProps) {
   "use no memo";
   const isNew = !product;
-  const { close, onSaved } = useInspector();
   const {
     register,
     control,
@@ -71,7 +72,6 @@ export default function ProductEditor({
         alert("변경사항이 저장되었습니다.");
       }
       onSaved();
-      close();
     } catch (error) {
       console.error("Failed to save product:", error);
       alert("저장에 실패했습니다.");
@@ -83,7 +83,6 @@ export default function ProductEditor({
     try {
       await productService.deleteProduct(product.id);
       onSaved();
-      close();
     } catch (error) {
       console.error("Failed to delete product:", error);
       alert("삭제에 실패했습니다.");

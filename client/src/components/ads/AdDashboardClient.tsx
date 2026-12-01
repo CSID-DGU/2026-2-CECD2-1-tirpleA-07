@@ -9,14 +9,14 @@ import { useInspector } from "@/contexts/InspectorContext";
 const PAGE_SIZE = 20;
 
 export default function AdDashboardClient() {
-  const { open, state } = useInspector();
+  const { open, activeTab } = useInspector();
 
   const [allAds, setAllAds] = useState<Ad[]>([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const selectedAdId = state?.type === "ad" ? state.ad.id : null;
+  const selectedAdId = activeTab?.type === "ad" ? activeTab.id : null;
 
   const fetchAds = useCallback(async (productId?: number) => {
     setIsLoading(true);
@@ -50,7 +50,7 @@ export default function AdDashboardClient() {
 
   const handleSelectAd = useCallback((id: number) => {
     const ad = allAds.find((a) => a.id === id);
-    if (ad) open({ type: "ad", ad });
+    if (ad) open({ type: "ad", id: ad.id, ad });
   }, [allAds, open]);
 
   const handleProductIdSearch = useCallback((value: string) => {

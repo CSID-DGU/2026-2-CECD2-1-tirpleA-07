@@ -8,11 +8,11 @@ export default function InspectorLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { state } = useInspector();
+  const { activeTab } = useInspector();
 
   return (
     <div className="flex h-full">
-      <div className={`min-w-88 h-full overflow-auto ${state ? "hidden lg:block lg:flex-1" : "flex-1"}`}>
+      <div className={`min-w-88 h-full overflow-auto ${activeTab ? "hidden lg:block lg:flex-1" : "flex-1"}`}>
         {children}
       </div>
       <InspectorPanel />

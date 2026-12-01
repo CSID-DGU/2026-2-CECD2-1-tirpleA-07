@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import AppSidebar from "@/components/layout/AppSidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { InspectorProvider } from "@/contexts/InspectorContext";
+import { ProductEditorProvider } from "@/contexts/ProductEditorContext";
 
 export default async function DashboardLayout({
   children,
@@ -15,10 +16,12 @@ export default async function DashboardLayout({
 
   return (
     <InspectorProvider>
-      <SidebarProvider defaultOpen={defaultOpen} className="h-svh overflow-hidden">
-        <AppSidebar />
-        <SidebarInset className="min-w-0 overflow-hidden">{children}</SidebarInset>
-      </SidebarProvider>
+      <ProductEditorProvider>
+        <SidebarProvider defaultOpen={defaultOpen} className="h-svh overflow-hidden">
+          <AppSidebar />
+          <SidebarInset className="min-w-0 overflow-hidden">{children}</SidebarInset>
+        </SidebarProvider>
+      </ProductEditorProvider>
     </InspectorProvider>
   );
 }

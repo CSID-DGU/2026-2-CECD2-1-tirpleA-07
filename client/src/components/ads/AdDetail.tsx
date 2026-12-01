@@ -56,7 +56,7 @@ export default function AdDetail({ ad }: { ad: Ad }) {
               <Button
                 type="button"
                 variant="tertiary"
-                onClick={() => open({ type: "product-edit", product })}
+                onClick={() => open({ type: "product", id: product.id })}
               >
                 <p>상품 정보 더보기</p>
                 <ChevronRight size={20} className="shrink-0" />
