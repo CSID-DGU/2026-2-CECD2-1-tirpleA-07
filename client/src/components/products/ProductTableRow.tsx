@@ -1,6 +1,7 @@
-import React from "react";
+import { ImageIcon } from "lucide-react";
+
+import { TableCell, TableRow } from "@/components/ui/table";
 import { Product } from "@/types/product";
-import { TableCell } from "@/components/common/TableCell";
 
 interface ProductTableRowProps {
   product: Product;
@@ -9,19 +10,45 @@ interface ProductTableRowProps {
 }
 
 export function ProductTableRow({ product, isSelected, onSelect }: ProductTableRowProps) {
+  const isDiscounted = product.listPrice > product.price;
+
   return (
-    <tr
+    <TableRow
+      data-state={isSelected ? "selected" : undefined}
+      aria-selected={isSelected}
+      tabIndex={0}
       onClick={() => onSelect(product.id)}
-      className={`cursor-pointer transition-all h-11 ${
-        isSelected ? "bg-primary/16 [&_td]:text-primary [&_td]:font-medium" : "hover:bg-info row-divider"
-      }`}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(product.id);
+        }
+      }}
+      className="cursor-pointer outline-none focus-visible:bg-muted/50"
     >
-      <TableCell>{product.id}</TableCell>
-      <TableCell>{product.name}</TableCell>
-      <TableCell>{product.category}</TableCell>
-      <TableCell className="text-right">{product.listPrice.toLocaleString()}</TableCell>
-      <TableCell className="text-right">{product.price.toLocaleString()}</TableCell>
-      <TableCell className="text-right">{product.quantity.toLocaleString()}</TableCell>
-    </tr>
+      <TableCell className="py-1.5">
+        <div className="flex size-9 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
+          {product.imageUrl ? (
+            // 외부 URL을 그대로 쓰므로 next/image 대신 img 사용
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={product.imageUrl} alt="" className="size-full object-cover" />
+          ) : (
+            <ImageIcon className="size-4" />
+          )}
+        </div>
+      </TableCell>
+      <TableCell className="text-center tabular-nums">{product.id}</TableCell>
+      <TableCell className="truncate">{product.name}</TableCell>
+      <TableCell className="truncate">{product.category}</TableCell>
+      <TableCell className="py-1.5 text-right tabular-nums">
+        {isDiscounted && (
+          <div className="text-xs text-muted-foreground line-through">
+            {product.listPrice.toLocaleString()}
+          </div>
+        )}
+        <div>{product.price.toLocaleString()}</div>
+      </TableCell>
+      <TableCell className="text-right tabular-nums">{product.quantity.toLocaleString()}</TableCell>
+    </TableRow>
   );
 }
