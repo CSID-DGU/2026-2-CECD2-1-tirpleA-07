@@ -78,7 +78,9 @@ public class AdEvent {
     // 시도 시작 시 이벤트 선점: updated_at 갱신으로 version이 올라가 동시 시작을 막음
     public void touch() {
         requireStatus(AdEventStatus.PENDING);
-        this.updatedAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        // 같은 시각이면 변경 없음으로 처리되어 version이 오르지 않으므로, 항상 더 큰 값으로 만든다
+        this.updatedAt = now.isAfter(this.updatedAt) ? now : this.updatedAt.plusNanos(1_000);
     }
 
     public void publish() {

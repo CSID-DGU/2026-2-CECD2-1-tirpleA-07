@@ -269,11 +269,6 @@ public class AdvertisementService {
         return event;
     }
 
-    private AdEvent findEvent(Long eventId) {
-        return adEventRepository.findById(eventId)
-                .orElseThrow(() -> new IllegalStateException("광고 이벤트 없음: eventId=" + eventId));
-    }
-
     // 시도를 닫기 전에 행을 잠가 조회. 결과는 시도가 아직 열려 있을 때만 저장
     private AdAttempt findAttemptForClose(Long attemptId) {
         return adAttemptRepository.findWithLockById(attemptId)
