@@ -1,9 +1,9 @@
 export const LABELS = {
   products: {
-    nav: "여행 상품 관리",
+    nav: "내 상품",
   },
   ads: {
-    nav: "SNS 광고 발행 이력 관리",
+    nav: "광고 파이프라인",
   },
 } as const;
 

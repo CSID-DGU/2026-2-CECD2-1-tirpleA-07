@@ -11,8 +11,8 @@ export default function InspectorLayout({
   const { state } = useInspector();
 
   return (
-    <div className="flex h-full gap-1.5">
-      <div className={`min-w-88 h-full bg-surface rounded-xl ${state ? "hidden lg:block lg:flex-1" : "flex-1"}`}>
+    <div className="flex h-full">
+      <div className={`min-w-88 h-full overflow-auto ${state ? "hidden lg:block lg:flex-1" : "flex-1"}`}>
         {children}
       </div>
       <InspectorPanel />
