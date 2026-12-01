@@ -31,7 +31,7 @@ function groupByDate(events: AdEventDetail[]) {
 }
 
 export default function ProductAdHistory({ productId }: { productId: number }) {
-  const { events, error, isLoading } = useAdEvents(productId);
+  const { events, error, isLoading, refetch } = useAdEvents(productId);
 
   return (
     <section className="flex flex-col gap-4">
@@ -55,7 +55,7 @@ export default function ProductAdHistory({ productId }: { productId: number }) {
             <h4 className="text-sm">{label}</h4>
             <div className="flex flex-col gap-2">
               {events.map((event) => (
-                <AdEventCard key={event.eventId} event={event} />
+                <AdEventCard key={event.eventId} event={event} onRetried={refetch} />
               ))}
             </div>
           </div>

@@ -20,6 +20,7 @@ import {
   StepStatus,
 } from "@/lib/adPipeline";
 import { AdEventDetail } from "@/types/adEvent";
+import { AdRetryButton } from "./AdRetryButton";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const formatTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -65,7 +66,7 @@ function StepLine({ step, time }: { step: PipelineStep; time?: string | null }) 
   );
 }
 
-function PipelineTrace({ event }: { event: AdEventDetail }) {
+function PipelineTrace({ event, onRetried }: { event: AdEventDetail; onRetried: () => void }) {
   const eventDate = parseLocalDateTime(event.createdAt);
   return (
     // trace는 놓이는 영역에서 글자 크기를 정하는 전제 (단계 줄만 자체 text-sm).
@@ -90,7 +91,13 @@ function PipelineTrace({ event }: { event: AdEventDetail }) {
                 <StepTime time={time} />
               </TraceLine>
             </div>
-            <TraceCollapsibleContent>{step.detail}</TraceCollapsibleContent>
+            <TraceCollapsibleContent>
+              <p>{step.detail}</p>
+              {/* 실패(FAILED) 이벤트의 실패 단계에만. 심의 반려는 종료 상태라 재시도 대상이 아님 */}
+              {step.status === "error" && event.status === "FAILED" && (
+                <AdRetryButton event={event} onRetried={onRetried} />
+              )}
+            </TraceCollapsibleContent>
           </TraceCollapsible>
         );
       })}
@@ -158,7 +165,7 @@ function AdPreview({ event }: { event: AdEventDetail }) {
   );
 }
 
-export function AdEventCard({ event }: { event: AdEventDetail }) {
+export function AdEventCard({ event, onRetried }: { event: AdEventDetail; onRetried: () => void }) {
   const createdAt = parseLocalDateTime(event.createdAt);
   const retryCount = getRetryCount(event);
 
@@ -183,7 +190,7 @@ export function AdEventCard({ event }: { event: AdEventDetail }) {
 
       <div className="flex flex-col gap-3 bg-card p-3">
         <PriceChange event={event} />
-        <PipelineTrace event={event} />
+        <PipelineTrace event={event} onRetried={onRetried} />
       </div>
 
       <AdPreview event={event} />

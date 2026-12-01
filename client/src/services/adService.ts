@@ -1,6 +1,6 @@
 ﻿import { request } from './api';
 import { Ad } from '@/types/ad';
-import { AdEventDetail, AdEventSummary } from '@/types/adEvent';
+import { AdEventDetail, AdEventSummary, AttemptType } from '@/types/adEvent';
 
 export interface PageAdEventResponse {
   content: AdEventSummary[];
@@ -26,4 +26,12 @@ export const adService = {
   // 광고 이벤트 상세 (시도 이력, 생성 결과, 게시물)
   getEvent: (eventId: number) =>
     request<AdEventDetail>(`/api/v1/advertisements/events/${eventId}`),
+
+  // FAILED 이벤트 수동 재시도. 시도를 시작하고 바로 응답하므로 결과는 상세 조회로 확인.
+  // 거절 시 409 + code: NOT_FAILED | PUBLISH_WAIT(retryAvailableAt 포함) | CONFLICT
+  retryEvent: (eventId: number) =>
+    request<{ eventId: number; attemptId: number; attemptType: AttemptType }>(
+      `/api/v1/advertisements/events/${eventId}/retry`,
+      { method: 'POST' },
+    ),
 };

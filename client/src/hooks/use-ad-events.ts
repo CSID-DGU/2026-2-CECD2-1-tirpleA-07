@@ -18,7 +18,7 @@ async function loadEvents(productId: number) {
   return Promise.all(page.content.map((e) => adService.getEvent(e.eventId)));
 }
 
-/** 상품의 광고 이벤트(최신순, 최대 20개). 상품이 바뀌면(productsVersion) 다시 조회 */
+/** 상품의 광고 이벤트(최신순, 최대 20개). 상품이 바뀌면(productsVersion) 다시 조회. refetch로 직접 다시 조회 */
 export function useAdEvents(productId: number) {
   const { productsVersion } = useProductEditor();
   const [tick, setTick] = useState(0);
@@ -52,5 +52,6 @@ export function useAdEvents(productId: number) {
     events: sameProduct?.events ?? null,
     error: current?.error ?? null,
     isLoading: !sameProduct,
+    refetch: () => setTick((t) => t + 1),
   };
 }
