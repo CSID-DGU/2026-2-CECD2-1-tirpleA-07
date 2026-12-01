@@ -5,19 +5,19 @@ import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
 // 피그마 기준으로 수정: 24px 아이템, 활성 페이지 채움(default), 번호를 감싸는 보더 박스(PaginationPages),
-// 이전/다음은 아이콘만 표시
+// 이전/다음은 아이콘만 표시. 페이지 이동을 클라이언트 상태로 처리하므로 링크(<a>) 대신 버튼으로 렌더링
 //
 // <Pagination>
 //   <PaginationContent>
-//     <PaginationItem><PaginationPrevious href="#" /></PaginationItem>
+//     <PaginationItem><PaginationPrevious onClick={...} /></PaginationItem>
 //     <PaginationItem>
 //       <PaginationPages>
-//         <PaginationItem><PaginationLink href="#">1</PaginationLink></PaginationItem>
+//         <PaginationItem><PaginationLink onClick={...}>1</PaginationLink></PaginationItem>
 //         <PaginationItem><PaginationEllipsis /></PaginationItem>
-//         <PaginationItem><PaginationLink href="#" isActive>7</PaginationLink></PaginationItem>
+//         <PaginationItem><PaginationLink isActive>7</PaginationLink></PaginationItem>
 //       </PaginationPages>
 //     </PaginationItem>
-//     <PaginationItem><PaginationNext href="#" /></PaginationItem>
+//     <PaginationItem><PaginationNext onClick={...} /></PaginationItem>
 //   </PaginationContent>
 // </Pagination>
 
@@ -63,7 +63,7 @@ function PaginationItem({ ...props }: React.ComponentProps<"li">) {
 type PaginationLinkProps = {
   isActive?: boolean
 } & Pick<React.ComponentProps<typeof Button>, "size"> &
-  React.ComponentProps<"a">
+  React.ComponentProps<"button">
 
 function PaginationLink({
   className,
@@ -73,18 +73,15 @@ function PaginationLink({
 }: PaginationLinkProps) {
   return (
     <Button
-      asChild
+      type="button"
       variant={isActive ? "default" : "ghost"}
       size={size}
+      aria-current={isActive ? "page" : undefined}
+      data-slot="pagination-link"
+      data-active={isActive}
       className={cn("text-sm font-normal", className)}
-    >
-      <a
-        aria-current={isActive ? "page" : undefined}
-        data-slot="pagination-link"
-        data-active={isActive}
-        {...props}
-      />
-    </Button>
+      {...props}
+    />
   )
 }
 
