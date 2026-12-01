@@ -3,6 +3,7 @@ package com.capstone.triplea.advertisement;
 import com.capstone.triplea.advertisement.value.ProductSnapshot;
 import com.capstone.triplea.product.Product;
 import org.junit.jupiter.api.Test;
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,5 +47,16 @@ class AdEventTest {
         assertThatThrownBy(event::fail).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(event::retry).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(event::touch).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void touch는_항상_이전보다_큰_시각을_남긴다() {
+        AdEvent event = newEvent();
+        event.prePersist();
+        LocalDateTime before = event.getUpdatedAt();
+
+        event.touch();
+
+        assertThat(event.getUpdatedAt()).isAfter(before);
     }
 }

@@ -46,10 +46,12 @@ class AdEventRepositoryTest {
     void 선점하면_version이_올라간다() {
         Product product = productRepository.save(
                 Product.builder().name("두바이 3박 4일").listPrice(1000).price(1000).quantity(5).build());
-        AdEvent event = adEventRepository.save(AdEvent.pending(product, AdEventType.NEW,
+        AdEvent saved = adEventRepository.save(AdEvent.pending(product, AdEventType.NEW,
                 ProductSnapshot.ofNew(ProductSnapshot.ProductInfo.from(product))));
         em.flush();
+        em.clear();
 
+        AdEvent event = adEventRepository.findWithForceIncrementById(saved.getId()).orElseThrow();
         event.touch();
         em.flush();
 
