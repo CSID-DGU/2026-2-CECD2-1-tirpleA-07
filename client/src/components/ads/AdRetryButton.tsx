@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LoaderCircle, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { notifyAdEventsChanged } from "@/lib/adEventsVersion";
 import { parseLocalDateTime } from "@/lib/adPipeline";
 import { adService } from "@/services/adService";
 import { ApiError } from "@/services/api";
@@ -51,6 +52,7 @@ export function AdRetryButton({ event, onRetried }: { event: AdEventDetail; onRe
     try {
       await adService.retryEvent(event.eventId);
       onRetried();
+      notifyAdEventsChanged();
     } catch (error) {
       setMessage(retryErrorMessage(error));
       // 거절됐다면 서버 상태가 화면과 달라진 것이므로 다시 맞춤

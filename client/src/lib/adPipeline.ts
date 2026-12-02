@@ -1,4 +1,4 @@
-import { AdAttempt, AdContent, AdEventDetail, FailedStage } from "@/types/adEvent";
+import { AdAttempt, AdContent, AdEventDetail, AdGeneration, FailedStage } from "@/types/adEvent";
 
 // 광고 파이프라인 단계. 백엔드에서 생성과 심의는 agent 호출 한 번(GENERATE 시도)이라 한 단계로 묶음
 // rejected: 심의 반려(정상 처리된 판정 결과, 종료). error: 시스템 실패(재시도 가능)
@@ -28,6 +28,25 @@ export function parseLocalDateTime(value: string | null | undefined): Date | nul
   if (!m) return null;
   const [, y, mo, d, h, mi, s] = m;
   return new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s ?? 0));
+}
+
+/** yyyy-MM-dd HH:mm */
+export function formatDateTime(value: string) {
+  return value.slice(0, 16).replace("T", " ");
+}
+
+/** 오늘·어제는 "오늘 HH:mm", 그 전은 "MM.dd HH:mm", 올해가 아니면 "yyyy.MM.dd" */
+export function formatRelativeDateTime(value: string) {
+  const date = parseLocalDateTime(value);
+  if (!date) return "";
+  const time = value.slice(11, 16);
+  const now = new Date();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === now.toDateString()) return `오늘 ${time}`;
+  if (date.toDateString() === yesterday.toDateString()) return `어제 ${time}`;
+  const day = value.slice(0, 10).replaceAll("-", ".");
+  return date.getFullYear() === now.getFullYear() ? `${day.slice(5)} ${time}` : day;
 }
 
 function latest(attempts: AdAttempt[], type: AdAttempt["attemptType"]) {
@@ -97,11 +116,15 @@ export function getPipelineSteps(event: AdEventDetail): PipelineStep[] {
   ];
 }
 
+/** 마지막으로 저장된 생성 결과 (승인 또는 반려로 끝난 시도에만 있음) */
+export function getLatestGeneration(event: AdEventDetail): AdGeneration | null {
+  return event.attempts.map((a) => a.generation).filter((g) => g !== null).at(-1) ?? null;
+}
+
 /** 미리보기 문구: 게시물 > 승인된 문구 > 마지막 초안 순 */
 export function getPreviewContent(event: AdEventDetail): AdContent | null {
   if (event.post?.content) return event.post.content;
-  const generations = event.attempts.map((a) => a.generation).filter((g) => g !== null);
-  const last = generations.at(-1);
+  const last = getLatestGeneration(event);
   return last?.content ?? last?.draft ?? null;
 }
 

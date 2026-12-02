@@ -13,7 +13,7 @@ const MAX_EVENTS = 20;
 type Result = { key: string; events?: AdEventDetail[]; error?: unknown };
 
 async function loadEvents(productId: number) {
-  const page = await adService.getEvents(productId, 0, MAX_EVENTS);
+  const page = await adService.getEvents({ productId, size: MAX_EVENTS });
   // 단계·미리보기·가격 변경 정보는 상세에만 있어 이벤트마다 상세 조회
   return Promise.all(page.content.map((e) => adService.getEvent(e.eventId)));
 }
