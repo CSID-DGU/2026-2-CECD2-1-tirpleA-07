@@ -67,20 +67,21 @@ function PostCard({ post }: { post: NonNullable<AdEventDetail["post"]> }) {
   );
 }
 
+// shadcn Alert 기준. 모서리만 같은 패널의 다른 카드에 맞춤
 function ReviewResult({ generation }: { generation: AdGeneration }) {
   // 승인된 문구(content)가 없으면 반려
   const isApproved = !!generation.content;
   return (
-    <div className="flex gap-2 rounded-xl border p-3">
+    <div className="flex gap-2 rounded-xl border px-2.5 py-2 text-sm">
       {isApproved ? (
-        <CircleCheck className="mt-0.5 size-5 shrink-0" />
+        <CircleCheck className="mt-0.5 size-4 shrink-0" />
       ) : (
-        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warning" />
+        <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" />
       )}
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <p className={`font-medium ${isApproved ? "" : "text-warning"}`}>{isApproved ? "심의 통과됨" : "심의 반려됨"}</p>
         {!isApproved && generation.reviewReason && (
-          <p className="text-sm text-muted-foreground">{generation.reviewReason}</p>
+          <p className="text-muted-foreground">{generation.reviewReason}</p>
         )}
       </div>
     </div>
@@ -122,7 +123,7 @@ function GeneratedContent({ event }: { event: AdEventDetail }) {
     return (
       <div role="status" className="flex flex-col gap-4">
         <span className="sr-only">컨텐츠 생성 중</span>
-        <Skeleton className="h-12 w-full rounded-xl" />
+        <Skeleton className="h-9.5 w-full rounded-xl" />
         <Skeleton className="aspect-3/2 w-full rounded-[20px]" />
       </div>
     );
