@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { DollarSign, FileText, Inbox, Pencil, Shapes, Tag, type LucideIcon } from "lucide-react";
+import { DollarSign, FileText, Inbox, Pencil, Shapes, Tag } from "lucide-react";
 
+import { ExpandableText } from "@/components/common/ExpandableText";
+import { PropertyRow } from "@/components/common/PropertyRow";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProductEditor } from "@/contexts/ProductEditorContext";
@@ -11,68 +12,6 @@ import { getDisplayDiscountRate } from "@/lib/discount";
 import { CategoryBadge } from "./CategoryBadge";
 import ProductAdHistory from "./ProductAdHistory";
 import { ProductImageViewer } from "./ProductImageViewer";
-
-// dl 안의 한 항목(div 그룹). children은 라벨 오른쪽에 놓일 dd들, detail은 라벨 아래에 놓일 dd
-function PropertyRow({
-  icon: Icon,
-  label,
-  children,
-  detail,
-  className = "",
-}: {
-  icon: LucideIcon;
-  label: string;
-  children?: React.ReactNode;
-  detail?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={className}>
-      <div className="flex h-11 items-center gap-1 text-sm">
-        <dt className="flex flex-1 items-center gap-2 text-muted-foreground">
-          <Icon className="size-4" />
-          {label}
-        </dt>
-        {children}
-      </div>
-      {detail}
-    </div>
-  );
-}
-
-function Description({ text }: { text: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [overflowing, setOverflowing] = useState(false);
-
-  // 접힌 상태에서 내용이 잘리는지 측정해, 잘릴 때만 더보기 버튼을 보여줌
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => {
-      if (!expanded) setOverflowing(el.scrollHeight > el.clientHeight + 1);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [expanded, text]);
-
-  if (!text.trim()) {
-    return <p className="border-l pl-3 text-sm text-muted-foreground">설명이 없습니다</p>;
-  }
-
-  return (
-    <div className="flex flex-col items-end gap-2 border-l pl-3">
-      <p ref={ref} className={`w-full text-sm whitespace-pre-line ${expanded ? "" : "line-clamp-8"}`}>
-        {text}
-      </p>
-      {(overflowing || expanded) && (
-        <Button variant="link" className="h-auto p-0 text-foreground" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? "접기" : "더보기"}
-        </Button>
-      )}
-    </div>
-  );
-}
 
 function ProductDetailSkeleton() {
   return (
@@ -146,7 +85,13 @@ export default function ProductDetail({ id }: { id: number }) {
               className="border-t"
               detail={
                 <dd>
-                  <Description text={product.description ?? ""} />
+                  {product.description?.trim() ? (
+                    <div className="border-l pl-3">
+                      <ExpandableText text={product.description} />
+                    </div>
+                  ) : (
+                    <p className="border-l pl-3 text-sm text-muted-foreground">설명이 없습니다</p>
+                  )}
                 </dd>
               }
             />
