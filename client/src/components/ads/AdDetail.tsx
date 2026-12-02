@@ -69,13 +69,16 @@ function PostCard({ post }: { post: NonNullable<AdEventDetail["post"]> }) {
   );
 }
 
-// shadcn Alert 기준. 모서리만 같은 패널의 다른 카드에 맞춤
+// shadcn Alert 기준. 모서리만 같은 패널의 다른 카드에 맞춤.
+// 반려의 배경과 테두리는 Alert 문서의 amber 예제 색. 다크는 예제 색(950)이 붉어서 amber-400을 투명하게 씀
 function ReviewResult({ generation }: { generation: AdGeneration }) {
   // 승인된 문구(content)가 없으면 반려
   const isApproved = !!generation.content;
   return (
     <div
-      className={`flex gap-2 rounded-xl border px-2.5 py-2 text-sm ${isApproved ? "" : "border-warning/15 bg-warning/5"}`}
+      className={`flex gap-2 rounded-xl border px-2.5 py-2 text-sm ${
+        isApproved ? "" : "border-amber-200 bg-amber-50 dark:border-amber-400/25 dark:bg-amber-400/10"
+      }`}
     >
       {isApproved ? (
         <CircleCheck className="mt-0.5 size-4 shrink-0" />

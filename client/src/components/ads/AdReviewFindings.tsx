@@ -61,6 +61,7 @@ function ReasonCard({ numbers, children }: { numbers: number[]; children: React.
   );
 }
 
+// 강조색은 심의 반려 카드와 같은 계열. 라이트의 본문은 회색 배경 위라 옅은 배경색(50) 대신 테두리색(200)을 씀
 /** 심의에서 지적된 문구를 강조하고 각주를 붙인 글 */
 export function HighlightedText({ text }: { text: string }) {
   const { findings, active, itemId } = useFindings();
@@ -77,7 +78,9 @@ export function HighlightedText({ text }: { text: string }) {
         <ReasonCard numbers={segment.numbers}>
           <mark
             className={`cursor-help text-inherit underline decoration-warning/60 underline-offset-4 transition-colors ${
-              segment.numbers.some((number) => active.includes(number)) ? "bg-warning/25" : "bg-warning/10"
+              segment.numbers.some((number) => active.includes(number))
+                ? "bg-amber-200 dark:bg-amber-400/30"
+                : "bg-amber-200/50 dark:bg-amber-400/15"
             }`}
           >
             {segment.text}
@@ -119,7 +122,7 @@ export function ReviewFindingList() {
             onMouseEnter={() => setActive([number])}
             onMouseLeave={() => setActive([])}
             className={`flex gap-2 p-3 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset ${
-              active.includes(number) ? "bg-warning/10" : ""
+              active.includes(number) ? "bg-amber-50 dark:bg-amber-400/10" : ""
             }`}
           >
             <span className="font-medium text-warning tabular-nums">{number}</span>
