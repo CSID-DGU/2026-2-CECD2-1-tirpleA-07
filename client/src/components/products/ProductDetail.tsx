@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useProductEditor } from "@/contexts/ProductEditorContext";
 import { useProduct } from "@/hooks/use-product";
 import { getDisplayDiscountRate } from "@/lib/discount";
+import { CategoryBadge } from "./CategoryBadge";
 import ProductAdHistory from "./ProductAdHistory";
 import { ProductImageViewer } from "./ProductImageViewer";
 
@@ -122,7 +123,10 @@ export default function ProductDetail({ id }: { id: number }) {
 
           <dl>
             <PropertyRow icon={Shapes} label="카테고리">
-              <dd>{product.category}</dd>
+              {/* 긴 카테고리가 라벨을 밀지 않게 너비 제한 */}
+              <dd className="max-w-2/3">
+                <CategoryBadge category={product.category} />
+              </dd>
             </PropertyRow>
             <PropertyRow icon={DollarSign} label="정가" className="border-t">
               <dd className="tabular-nums">{product.listPrice.toLocaleString()} 원</dd>

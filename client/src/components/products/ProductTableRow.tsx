@@ -2,6 +2,7 @@ import { ImageIcon } from "lucide-react";
 
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Product } from "@/types/product";
+import { CategoryBadge } from "./CategoryBadge";
 
 interface ProductTableRowProps {
   product: Product;
@@ -40,7 +41,9 @@ export function ProductTableRow({ product, onSelect }: ProductTableRowProps) {
           </div>
         </div>
       </TableCell>
-      <TableCell className="truncate">{product.category}</TableCell>
+      <TableCell>
+        <CategoryBadge category={product.category} />
+      </TableCell>
       <TableCell className="py-1.5 text-right tabular-nums">
         {isDiscounted && (
           <div className="text-xs text-muted-foreground line-through">
