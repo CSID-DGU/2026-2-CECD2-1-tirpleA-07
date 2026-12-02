@@ -44,12 +44,12 @@ export default function InspectorTabs() {
 
   return (
     <Tabs value={activeKey ?? ""} onValueChange={setActive} className="shrink-0 px-5 py-4">
-      {/* 테두리(위아래 1px씩)만큼 높이를 36 → 38px로 늘려 안쪽 탭 높이를 유지.
+      {/* 테두리(위아래 1px씩)만큼 높이를 32 → 34px로 늘려 안쪽 탭 높이를 유지.
           원본 높이가 group-data-horizontal/tabs 조건으로 걸려 있어 같은 조건으로 덮어씀.
           모서리는 11px (단계 값 lg 10px보다 테두리만큼 살짝 크게) */}
       <TabsList
         ref={listRef}
-        className="no-scrollbar w-full justify-start overflow-x-auto rounded-[11px] border group-data-horizontal/tabs:h-[38px]"
+        className="no-scrollbar w-full justify-start overflow-x-auto rounded-[11px] border group-data-horizontal/tabs:h-[34px]"
       >
         {tabs.map((tab) => {
           const key = tabKey(tab);

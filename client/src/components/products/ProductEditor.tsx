@@ -239,8 +239,9 @@ export default function ProductEditor({ open, product, onClose, onSaved }: Produ
       <Dialog open={open} onOpenChange={(next) => !next && requestClose()}>
         <DialogContent
           // 2단 폭은 max-w-4xl(56rem). 화면이 그보다 좁으면 기본값처럼 좌우 1rem 여백을 남김.
+          // 닫기 버튼은 제목 줄과 가운데를 맞춤.
           // 높이 고정: 창이 가운데 정렬이라, 가격 변동이나 오류 문구로 길어지면 입력 중에 폼이 위로 튐
-          className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-lg md:h-[55.25rem] md:max-w-[min(var(--container-4xl),calc(100%-2rem))]"
+          className="flex max-h-[85vh] flex-col gap-0 *:data-[slot=dialog-close]:top-3 *:data-[slot=dialog-close]:right-3 p-0 *:data-[slot=dialog-close]:top-3 *:data-[slot=dialog-close]:right-3 sm:max-w-lg md:h-[53.5rem] md:max-w-[min(var(--container-4xl),calc(100%-2rem))]"
           // 수정은 첫 칸의 글자가 전체 선택되지 않게 창에만 포커스, 등록은 바로 상품명을 입력하게 함
           onOpenAutoFocus={(e) => {
             e.preventDefault();
@@ -249,8 +250,8 @@ export default function ProductEditor({ open, product, onClose, onSaved }: Produ
           }}
         >
           {/* 수정할 때는 상품 ID를 제목 옆에, 추가할 때는 안내 문구를 제목 아래에 둠 */}
-          <DialogHeader className={`border-b px-6 py-5 ${product ? "flex-row items-center" : ""}`}>
-            <DialogTitle className="text-lg">{product ? "상품 정보 수정" : "새 상품 추가"}</DialogTitle>
+          <DialogHeader className={`border-b p-4 ${product ? "flex-row items-center" : ""}`}>
+            <DialogTitle>{product ? "상품 정보 수정" : "새 상품 추가"}</DialogTitle>
             <DialogDescription>{product ? `상품 #${product.id}` : "상품 정보를 입력해 주세요"}</DialogDescription>
           </DialogHeader>
 
@@ -265,7 +266,7 @@ export default function ProductEditor({ open, product, onClose, onSaved }: Produ
             // 왼쪽: 입력칸, 오른쪽: 상품 설명. 2단일 때는 단마다 따로 스크롤하고, 좁은 화면에서는 한 단으로 이어짐
             className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-2 md:grid-rows-[minmax(0,1fr)] md:overflow-hidden"
           >
-            <FieldGroup className="gap-5 px-6 py-5 *:shrink-0 md:overflow-y-auto">
+            <FieldGroup className="gap-5 p-4 *:shrink-0 md:overflow-y-auto">
               <ProductImageViewer
                 src={imageUrl || null}
                 alt="상품 이미지 미리보기"
@@ -281,7 +282,7 @@ export default function ProductEditor({ open, product, onClose, onSaved }: Produ
                         id="imageUrl"
                         type="url"
                         placeholder="이미지 URL을 입력해 주세요"
-                        className="h-10 rounded-none border-0 px-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent"
+                        className="h-9 rounded-none border-0 px-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent"
                         aria-invalid={!!errors.imageUrl}
                         {...register("imageUrl")}
                       />
@@ -350,18 +351,18 @@ export default function ProductEditor({ open, product, onClose, onSaved }: Produ
               data-invalid={!!errors.description}
               className="min-h-0 gap-0 border-t md:border-t-0 md:border-l"
             >
-              <FieldLabel htmlFor="description" className="px-6 pt-5 pb-2">
+              <FieldLabel htmlFor="description" className="px-4 pt-4 pb-2">
                 상품 설명
               </FieldLabel>
               <Textarea
                 id="description"
                 // 2단일 때는 내용 길이와 상관없이 남은 높이를 채우고, 넘치면 안에서 스크롤
-                className="min-h-40 resize-none rounded-none border-0 px-6 py-0 text-foreground focus-visible:ring-0 aria-invalid:ring-0 md:field-sizing-fixed md:h-0 md:grow dark:bg-transparent"
+                className="min-h-40 resize-none rounded-none border-0 px-4 py-0 text-foreground focus-visible:ring-0 aria-invalid:ring-0 md:field-sizing-fixed md:h-0 md:grow dark:bg-transparent"
                 placeholder="상품의 특징, 소개 등의 내용을 입력해 주세요"
                 aria-invalid={!!errors.description}
                 {...register("description")}
               />
-              <div className="flex items-center gap-2 px-6 py-3">
+              <div className="flex items-center gap-2 px-4 py-3">
                 <FieldError>{errors.description?.message}</FieldError>
                 <span
                   className={`ml-auto text-xs tabular-nums ${
@@ -374,7 +375,7 @@ export default function ProductEditor({ open, product, onClose, onSaved }: Produ
             </Field>
           </form>
 
-          <div className="flex items-center gap-2 border-t px-6 py-4">
+          <div className="flex items-center gap-2 rounded-b-xl border-t bg-muted/50 p-4">
             {product && (
               // TODO: 삭제 API가 광고 이벤트 참조 때문에 실패함. 백엔드가 고쳐지면 확인 창과 함께 연결
               // disabled 버튼은 툴팁이 뜨지 않아 aria-disabled 사용

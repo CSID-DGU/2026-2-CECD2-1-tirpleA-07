@@ -87,11 +87,11 @@ export default function AdTable({
 
       {/* 탭이 내 상품의 검색창보다 2px 높아, 화면을 오갈 때 정렬 버튼이 움직이지 않게 위쪽에 맞춤 */}
       <div className="flex items-start gap-3">
-        {/* 상세 패널의 탭 목록과 같은 모양 (테두리만큼 높이 38px, 모서리 11px) */}
+        {/* 상세 패널의 탭 목록과 같은 모양 (테두리만큼 높이 34px, 모서리 11px) */}
         <Tabs value={status} onValueChange={(value) => onStatusChange(value as StatusFilter)} className="min-w-0 flex-1">
           <TabsList
             aria-label="광고 상태"
-            className="no-scrollbar w-fit max-w-full justify-start overflow-x-auto rounded-[11px] border group-data-horizontal/tabs:h-[38px]"
+            className="no-scrollbar w-fit max-w-full justify-start overflow-x-auto rounded-[11px] border group-data-horizontal/tabs:h-[34px]"
           >
             {STATUS_FILTERS.map(({ value }) => (
               <TabsTrigger key={value} value={value}>

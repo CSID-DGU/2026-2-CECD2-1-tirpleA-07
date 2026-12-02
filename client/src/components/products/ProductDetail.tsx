@@ -108,7 +108,6 @@ export default function ProductDetail({ id }: { id: number }) {
       </div>
 
       <Button
-        size="sm"
         className="absolute right-5 bottom-5 shadow-[0_6px_24px_0_rgb(0_0_0/0.4)]"
         onClick={() => openEdit(product)}
       >
