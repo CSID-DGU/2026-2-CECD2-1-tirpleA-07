@@ -3,7 +3,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, ReactNode } from "react";
 
 import ProductEditor from "@/components/products/ProductEditor";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Product } from "@/types/product";
 
 interface ProductEditorContextType {
@@ -17,19 +16,26 @@ interface ProductEditorContextType {
 
 const ProductEditorContext = createContext<ProductEditorContextType | null>(null);
 
-// 편집 대상: undefined면 닫힘, null이면 새 상품, Product면 수정
-type EditorTarget = Product | null | undefined;
+// 편집 창을 한 번 여는 단위. key가 바뀌면 폼 상태를 새로 시작함.
+// 닫힌 뒤에도 남겨 두어 닫히는 애니메이션 동안 내용이 유지됨
+type EditorSession = { key: number; product?: Product };
 
 export function ProductEditorProvider({ children }: { children: ReactNode }) {
-  const [target, setTarget] = useState<EditorTarget>(undefined);
+  const [session, setSession] = useState<EditorSession | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
   const [productsVersion, setProductsVersion] = useState(0);
 
-  const openCreate = useCallback(() => setTarget(null), []);
-  const openEdit = useCallback((product: Product) => setTarget(product), []);
+  const start = useCallback((product?: Product) => {
+    setSession((prev) => ({ key: (prev?.key ?? 0) + 1, product }));
+    setIsOpen(true);
+  }, []);
+  const openCreate = useCallback(() => start(), [start]);
+  const openEdit = useCallback((product: Product) => start(product), [start]);
+  const close = useCallback(() => setIsOpen(false), []);
 
   const handleSaved = useCallback(() => {
     setProductsVersion((v) => v + 1);
-    setTarget(undefined);
+    setIsOpen(false);
   }, []);
 
   const value = useMemo(
@@ -37,23 +43,18 @@ export function ProductEditorProvider({ children }: { children: ReactNode }) {
     [openCreate, openEdit, productsVersion]
   );
 
-  const isOpen = target !== undefined;
-  const product = target ?? undefined;
-
   return (
     <ProductEditorContext.Provider value={value}>
       {children}
-      <Dialog open={isOpen} onOpenChange={(open) => !open && setTarget(undefined)}>
-        <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-lg">
-          <DialogHeader className="px-6 pt-6 pb-4">
-            <DialogTitle className="text-lg">{product ? "상품 정보 수정" : "새 상품 추가"}</DialogTitle>
-          </DialogHeader>
-          {/* key: 다른 상품을 열 때 폼 상태를 새로 시작 */}
-          {isOpen && (
-            <ProductEditor key={product?.id ?? "new"} product={product} onSaved={handleSaved} />
-          )}
-        </DialogContent>
-      </Dialog>
+      {session && (
+        <ProductEditor
+          key={session.key}
+          open={isOpen}
+          product={session.product}
+          onClose={close}
+          onSaved={handleSaved}
+        />
+      )}
     </ProductEditorContext.Provider>
   );
 }
