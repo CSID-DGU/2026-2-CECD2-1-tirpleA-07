@@ -13,18 +13,14 @@ import { AdPriceChange } from "./AdPriceChange";
 const pad = (n: number) => String(n).padStart(2, "0");
 const formatTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
-// 미리보기 문구 마스크 (세 줄 60px 기준). 첫 줄부터 아래로 갈수록 일정하게 투명해짐.
-// 글자 자체를 투명하게 하므로 배경색과 무관함
-const PREVIEW_TEXT_MASK: React.CSSProperties = {
-  maskImage: "linear-gradient(to bottom, #000, transparent)",
-  maskSize: "100% 60px",
-  maskRepeat: "no-repeat",
-};
+// 미리보기 마스크. 이미지와 문구가 한 덩어리로 위에서 아래로 일정하게 투명해짐.
+// 내용 자체를 투명하게 하므로 배경색과 무관함
+const PREVIEW_MASK: React.CSSProperties = { maskImage: "linear-gradient(to bottom, #000, transparent)" };
 
 function AdPreview({ event }: { event: AdEventDetail }) {
   const { open } = useInspector();
   const content = getPreviewContent(event);
-  const image = resolveApiUrl(content?.imageUrl) ?? event.productSnapshot.productNew.imageUrl;
+  const image = resolveApiUrl(content?.imageUrl);
   const text = [content?.title, content?.body].filter(Boolean).join(" ");
   // 아직 문구가 없는 광고는 스켈레톤으로 대체. 생성 중(PENDING)일 때만 깜빡이고, 실패하면 멈춰 있음.
   // 기본색(muted)은 미리보기 배경과 같아 보이지 않으므로 덮어씀
@@ -32,48 +28,47 @@ function AdPreview({ event }: { event: AdEventDetail }) {
   const skeletonClass = `bg-foreground/10 ${isGenerating ? "" : "animate-none"}`;
 
   return (
-    <div className="flex gap-3 border-t p-3">
-      {content ? (
-        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-card text-muted-foreground">
-          {image ? (
-            // 외부 URL을 그대로 쓰므로 next/image 대신 img 사용
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt="" className="size-full object-cover" />
-          ) : (
-            <ImageIcon className="size-5" />
-          )}
-        </div>
-      ) : (
-        <Skeleton className={`size-16 shrink-0 ${skeletonClass}`} />
-      )}
-      {/* 문구 세 줄(20px × 3) 위에 버튼을 겹침. 흐려지는 것으로 이어짐을 나타내므로 말줄임표는 쓰지 않음 */}
-      <div className="relative min-w-0 flex-1">
+    <div className="relative border-t p-3">
+      {/* 흐려지는 것으로 이어짐을 나타내므로 문구에 말줄임표는 쓰지 않음 */}
+      <div className="flex gap-3" style={PREVIEW_MASK}>
         {content ? (
-          <p className="max-h-15 overflow-hidden text-sm" style={PREVIEW_TEXT_MASK}>
-            {text}
-          </p>
+          <>
+            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-card text-muted-foreground">
+              {image ? (
+                // 외부 URL을 그대로 쓰므로 next/image 대신 img 사용
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={image} alt="" className="size-full object-cover" />
+              ) : (
+                <ImageIcon className="size-5" />
+              )}
+            </div>
+            {/* 문구 세 줄 (20px × 3) */}
+            <p className="max-h-15 min-w-0 flex-1 overflow-hidden text-sm">{text}</p>
+          </>
         ) : (
           <>
             <span className="sr-only">{isGenerating ? "광고 문구 생성 중" : "생성된 광고 문구 없음"}</span>
+            <Skeleton className={`size-16 shrink-0 ${skeletonClass}`} />
             {/* 문구 세 줄과 같은 높이 (막대 14px + 위아래 3px = 20px) */}
-            <div aria-hidden className="flex h-15 flex-col justify-around" style={PREVIEW_TEXT_MASK}>
+            <div aria-hidden className="flex h-15 min-w-0 flex-1 flex-col justify-around">
               <Skeleton className={`h-3.5 w-full rounded-sm ${skeletonClass}`} />
               <Skeleton className={`h-3.5 w-5/6 rounded-sm ${skeletonClass}`} />
               <Skeleton className={`h-3.5 w-1/2 rounded-sm ${skeletonClass}`} />
             </div>
           </>
         )}
-        {/* 다크 모드의 outline 버튼은 배경이 반투명이라, 겹친 글자가 비치지 않게 불투명한 색으로 바꿈 */}
-        <Button
-          variant="outline"
-          size="xs"
-          className="absolute right-0 bottom-0 text-[13px] dark:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)] dark:hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_10%)]"
-          onClick={() => open({ type: "ad", id: event.eventId, productName: event.productSnapshot.productNew.name })}
-        >
-          자세히 보기
-          <ChevronRight data-icon="inline-end" />
-        </Button>
       </div>
+      {/* 버튼은 흐려지지 않게 마스크 밖에서 문구 위에 겹침.
+          다크 모드의 outline 버튼은 배경이 반투명이라, 겹친 글자가 비치지 않게 불투명한 색으로 바꿈 */}
+      <Button
+        variant="outline"
+        size="xs"
+        className="absolute right-3 bottom-3 text-[13px] dark:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)] dark:hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_10%)]"
+        onClick={() => open({ type: "ad", id: event.eventId, productName: event.productSnapshot.productNew.name })}
+      >
+        자세히 보기
+        <ChevronRight data-icon="inline-end" />
+      </Button>
     </div>
   );
 }
