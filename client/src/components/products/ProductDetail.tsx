@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProductEditor } from "@/contexts/ProductEditorContext";
 import { useProduct } from "@/hooks/use-product";
+import { getDisplayDiscountRate } from "@/lib/discount";
 import ProductAdHistory from "./ProductAdHistory";
 import { ProductImageViewer } from "./ProductImageViewer";
 
@@ -106,7 +107,7 @@ export default function ProductDetail({ id }: { id: number }) {
   }
 
   const isDiscounted = product.listPrice > product.price;
-  const discountRate = isDiscounted ? Math.round((1 - product.price / product.listPrice) * 100) : 0;
+  const discountRate = getDisplayDiscountRate(product.listPrice, product.price);
 
   return (
     <div className="relative min-h-0 flex-1">
