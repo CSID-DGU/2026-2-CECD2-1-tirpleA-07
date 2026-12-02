@@ -3,7 +3,7 @@ import { ChevronRight, ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInspector } from "@/contexts/InspectorContext";
-import { getPreviewContent, getRetryCount, parseLocalDateTime } from "@/lib/adPipeline";
+import { getPreviewContent, parseLocalDateTime } from "@/lib/adPipeline";
 import { resolveApiUrl } from "@/services/api";
 import { AdEventDetail } from "@/types/adEvent";
 import { AdEventTypeBadge } from "./AdBadges";
@@ -80,7 +80,6 @@ function AdPreview({ event }: { event: AdEventDetail }) {
 
 export function AdEventCard({ event, onRetried }: { event: AdEventDetail; onRetried: () => void }) {
   const createdAt = parseLocalDateTime(event.createdAt);
-  const retryCount = getRetryCount(event);
 
   return (
     // 흰 섹션을 1px 선으로 나누고, 미리보기만 카드 배경(muted)을 그대로 보여줌
@@ -88,7 +87,6 @@ export function AdEventCard({ event, onRetried }: { event: AdEventDetail; onRetr
       <div className="flex flex-col gap-3 bg-card p-3">
         <header className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground tabular-nums">{createdAt ? formatTime(createdAt) : ""}</span>
-          {retryCount > 0 && <span className="text-xs text-muted-foreground">재시도 {retryCount}회</span>}
           <span className="flex-1" />
           <AdEventTypeBadge type={event.eventType} />
         </header>

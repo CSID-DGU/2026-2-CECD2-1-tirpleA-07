@@ -113,18 +113,23 @@ function publishStep(event: AdEventDetail): PipelineStep {
   return failedStep(base, event, attempt);
 }
 
-// 단계 이름 뒤에 반려·실패를 붙임 (예: "발행 - 실패")
-function withOutcome(step: PipelineStep): PipelineStep {
-  if (step.status === "rejected") return { ...step, label: `${step.label} - 반려` };
-  if (step.status === "error") return { ...step, label: `${step.label} - 실패` };
-  return step;
+// 단계 이름 뒤에 반려·실패 또는 진행 중인 재시도 횟수를 붙임 (예: "발행 - 실패", "발행 - 재시도 2회").
+// 재시도한 생성이 성공하면 이어지는 첫 발행도 같은 triggerType(MANUAL 등)으로 기록되므로,
+// triggerType 대신 단계별 시도 수에서 첫 시도를 뺀 값을 재시도 횟수로 씀
+function withOutcome(step: PipelineStep, event: AdEventDetail, type: AdAttempt["attemptType"]): PipelineStep {
+  const retries = event.attempts.filter((a) => a.attemptType === type).length - 1;
+  let outcome: string | null = null;
+  if (step.status === "rejected") outcome = "반려";
+  else if (step.status === "error") outcome = "실패";
+  else if (step.status === "running" && retries > 0) outcome = `재시도 ${retries}회`;
+  return outcome ? { ...step, label: `${step.label} - ${outcome}` } : step;
 }
 
 export function getPipelineSteps(event: AdEventDetail): PipelineStep[] {
   return [
     { key: "detect", label: "이벤트 감지", status: "done", at: parseLocalDateTime(event.createdAt), detail: null },
-    withOutcome(generateStep(event)),
-    withOutcome(publishStep(event)),
+    withOutcome(generateStep(event), event, "GENERATE"),
+    withOutcome(publishStep(event), event, "PUBLISH"),
   ];
 }
 
@@ -148,9 +153,4 @@ export function getFallbackTitle(productName: string, eventType: AdEventType) {
 /** 광고 제목. 표와 상세 창이 같은 제목을 쓰게 함 */
 export function getAdTitle(event: AdEventDetail) {
   return getPreviewContent(event)?.title || getFallbackTitle(event.productSnapshot.productNew.name, event.eventType);
-}
-
-/** 수동·복구 재시도 횟수 (상품 변경으로 자동 시작된 시도는 제외) */
-export function getRetryCount(event: AdEventDetail) {
-  return event.attempts.filter((a) => a.triggerType !== "AUTO").length;
 }
