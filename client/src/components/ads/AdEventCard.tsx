@@ -30,26 +30,6 @@ function AdPreview({ event }: { event: AdEventDetail }) {
   // 기본색(muted)은 미리보기 배경과 같아 보이지 않으므로 덮어씀
   const isGenerating = event.status === "PENDING";
   const skeletonClass = `bg-foreground/10 ${isGenerating ? "" : "animate-none"}`;
-  const { post } = event;
-
-  // 광고 탭은 아직 게시물(AD_POST) 기준이라 발행된 광고만 열 수 있음.
-  // id를 게시물 id로 맞춰 광고 목록(/ads)에서 연 탭과 같은 탭이 되게 함
-  // TODO: 새 광고 탭이 이벤트 기준으로 바뀌면 발행 전 광고도 열 수 있게 변경
-  const openAdTab = () => {
-    if (!post) return;
-    open({
-      type: "ad",
-      id: post.postId,
-      ad: {
-        id: post.postId,
-        productId: event.productId,
-        eventType: event.eventType,
-        adUrl: post.adUrl,
-        adContent: JSON.stringify(post.content),
-        createdAt: post.createdAt,
-      },
-    });
-  };
 
   return (
     <div className="flex gap-3 border-t p-3">
@@ -88,8 +68,7 @@ function AdPreview({ event }: { event: AdEventDetail }) {
           variant="outline"
           size="xs"
           className="absolute right-0 bottom-0 text-[13px] dark:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)] dark:hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_10%)]"
-          disabled={!post}
-          onClick={openAdTab}
+          onClick={() => open({ type: "ad", id: event.eventId, productName: event.productSnapshot.productNew.name })}
         >
           자세히 보기
           <ChevronRight data-icon="inline-end" />

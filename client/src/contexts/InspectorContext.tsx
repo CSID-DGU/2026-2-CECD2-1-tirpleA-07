@@ -1,13 +1,12 @@
 ﻿"use client";
 
 import { createContext, useContext, useMemo, useReducer, ReactNode } from "react";
-import { Ad } from "@/types/ad";
 
-// 상세 패널에 열린 탭. 상품은 id만 들고 패널이 조회하고,
-// 광고는 단건 조회 API가 없어 당분간 객체를 함께 저장함 (광고 탭은 다음 범위에서 정리)
+// 상세 패널에 열린 탭. id만 들고 패널이 조회함. 광고의 id는 이벤트 id.
+// 광고의 상품명은 이벤트 시점의 값이라 바뀌지 않으므로 탭 이름용으로 함께 저장함
 export type InspectorTab =
   | { type: "product"; id: number }
-  | { type: "ad"; id: number; ad: Ad };
+  | { type: "ad"; id: number; productName: string };
 
 export const tabKey = (tab: Pick<InspectorTab, "type" | "id">) => `${tab.type}:${tab.id}`;
 

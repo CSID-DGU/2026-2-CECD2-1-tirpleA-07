@@ -25,8 +25,7 @@ export default function InspectorPanel() {
           {activeTab.type === "product" ? (
             <ProductDetail key={tabKey(activeTab)} id={activeTab.id} />
           ) : (
-            // TODO: 광고 탭은 다음 범위에서 새 디자인으로 교체
-            <AdDetail key={tabKey(activeTab)} ad={activeTab.ad} />
+            <AdDetail key={tabKey(activeTab)} eventId={activeTab.id} />
           )}
         </>
       )}

@@ -1,102 +1,231 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ChevronRight, Leaf, Flame } from "lucide-react";
-import { Ad } from "@/types/ad";
-import { Product } from "@/types/product";
-import { productService } from "@/services/productService";
+import { CalendarDays, CircleCheck, Copy, LoaderCircle, RefreshCw, Shapes, ShieldAlert, Tag } from "lucide-react";
+import { toast } from "sonner";
+
+import { ExpandableText } from "@/components/common/ExpandableText";
+import { PropertyRow } from "@/components/common/PropertyRow";
+import { ProductImageViewer } from "@/components/products/ProductImageViewer";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useInspector } from "@/contexts/InspectorContext";
-import { Button } from "../common/Button";
-import { Card } from "../common/Card";
-import { Badge } from "../common/Badge";
+import { useAdEvent } from "@/hooks/use-ad-event";
+import { formatDateTime, getLatestGeneration } from "@/lib/adPipeline";
+import { resolveApiUrl } from "@/services/api";
+import { AdContent, AdEventDetail, AdGeneration } from "@/types/adEvent";
+import { AdEventTypeBadge, AdProductLabel, AdStatusBadge, EVENT_TYPE_LABEL } from "./AdBadges";
+import { AdPipelineTrace } from "./AdPipelineTrace";
+import { AdPriceChange } from "./AdPriceChange";
 
-const EVENT_TYPE_ICON: Record<string, React.ReactNode> = {
-  NEW:      <Leaf size={18} />,
-  DISCOUNT: <Flame size={18} />,
-};
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 border-t-8 border-muted px-5 py-6">
+      <h3 className="font-medium">{title}</h3>
+      {children}
+    </section>
+  );
+}
 
-export default function AdDetail({ ad }: { ad: Ad }) {
-  const { open } = useInspector();
-  const [product, setProduct] = useState<Product | null>(null);
+// 게시물 카드. 이미지가 없는 광고는 글만 게시되므로 이미지 칸도 두지 않음
+function PostCard({ post }: { post: NonNullable<AdEventDetail["post"]> }) {
+  const image = resolveApiUrl(post.content?.imageUrl);
 
-  useEffect(() => {
-    productService.getProductById(ad.productId).then(setProduct).catch(() => setProduct(null));
-  }, [ad.productId]);
+  const copyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(post.adUrl);
+      toast.success("게시물 링크를 복사했습니다");
+    } catch {
+      toast.error("링크를 복사하지 못했습니다");
+    }
+  };
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
-        <p className="text-sm font-medium text-foreground/48">
-          광고 ID: {ad.id} <br />
-          발행일: {ad.createdAt}
-        </p>
+    <div className="overflow-hidden rounded-xl border bg-card text-sm shadow-[0_4px_16px_0_rgb(0_0_0/0.08)]">
+      <div className="flex items-center gap-2 py-2 pr-2 pl-3">
+        <a
+          href={post.adUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="min-w-0 flex-1 truncate underline-offset-4 hover:underline"
+        >
+          {post.adUrl}
+        </a>
+        <Button variant="ghost" size="icon-xs" aria-label="게시물 링크 복사" onClick={copyUrl}>
+          <Copy />
+        </Button>
+      </div>
+      {image && (
+        // API 서버의 이미지를 그대로 쓰므로 next/image 대신 img 사용
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image} alt="" className="aspect-3/2 w-full object-cover" />
+      )}
+      {post.content?.title && (
+        <p className={`p-3 font-medium break-keep ${image ? "" : "border-t"}`}>{post.content.title}</p>
+      )}
+    </div>
+  );
+}
 
-        <Card>
-          <p className="text-xl font-medium text-foreground">광고 유형</p>
-          <Badge variant={ad.eventType} size="md" icon={EVENT_TYPE_ICON[ad.eventType]} />
-        </Card>
+function ReviewResult({ generation }: { generation: AdGeneration }) {
+  // 승인된 문구(content)가 없으면 반려
+  const isApproved = !!generation.content;
+  return (
+    <div className="flex gap-2 rounded-xl border p-3">
+      {isApproved ? (
+        <CircleCheck className="mt-0.5 size-5 shrink-0" />
+      ) : (
+        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warning" />
+      )}
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className={`font-medium ${isApproved ? "" : "text-warning"}`}>{isApproved ? "심의 통과됨" : "심의 반려됨"}</p>
+        {!isApproved && generation.reviewReason && (
+          <p className="text-sm text-muted-foreground">{generation.reviewReason}</p>
+        )}
+      </div>
+    </div>
+  );
+}
 
-        <Card>
-          {product ? (
-            <>
-              <div className="space-y-2">
-                <p className="text-base font-normal text-foreground">상품명</p>
-                <p className="text-2xl font-medium text-foreground">{product.name}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <p className="text-base font-normal text-foreground">정가</p>
-                  <p className="text-xl font-medium text-foreground">{product.listPrice.toLocaleString()}원</p>
-                </div>
-                <div className="space-y-2">
-                  <p className="text-base font-normal text-foreground">판매가</p>
-                  <p className="text-xl font-medium text-foreground">{product.price.toLocaleString()}원</p>
-                </div>
-              </div>
+// 게시물에 올라가는 순서(제목 → 본문 → CTA → 해시태그)대로 이미지 푸터에 표시.
+// CTA는 40자 이내의 문장이라 배지 대신 굵기로 구분함
+function ContentText({ content }: { content: AdContent }) {
+  return (
+    <div className="flex flex-col gap-2 p-3">
+      {content.title && <h4 className="font-medium break-keep">{content.title}</h4>}
+      {content.body && <ExpandableText text={content.body} />}
+      {content.cta && <p className="text-sm font-medium">{content.cta}</p>}
+      {!!content.hashtags?.length && (
+        <ul aria-label="해시태그" className="flex flex-wrap gap-1">
+          {content.hashtags.map((tag, i) => (
+            <li key={i} className="max-w-full">
+              <Badge variant="secondary" className="max-w-full bg-muted font-normal">
+                <span className="truncate">{tag}</span>
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
-              <Button
-                type="button"
-                variant="tertiary"
-                onClick={() => open({ type: "product", id: product.id })}
-              >
-                <p>상품 정보 더보기</p>
-                <ChevronRight size={20} className="shrink-0" />
-              </Button>
-            </>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-xl font-medium text-foreground">상품 ID: {ad.productId}</p>
-              <p className="text-sm text-foreground/48">상품 정보를 불러올 수 없습니다.</p>
-            </div>
-          )}
-        </Card>
+function GeneratedContent({ event }: { event: AdEventDetail }) {
+  const generation = getLatestGeneration(event);
+  // 반려면 심의 전 초안을 보여줌
+  const content = generation?.content ?? generation?.draft ?? event.post?.content ?? null;
 
-        <Card>
-          <p className="text-xl font-medium text-foreground">게시물 링크</p>
-          {ad.adUrl ? (
-            <div className="space-y-2">
-              <p className="text-base font-normal text-foreground">facebook</p>
-              <a
-                href={ad.adUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 w-full h-10 bg-facebook/16 text-facebook rounded-xl font-medium transition-colors hover:opacity-80 inline-flex items-center justify-between gap-2 text-base"
-              >
-                <p className="truncate min-w-0">{ad.adUrl}</p>
-                <ChevronRight size={20} className="shrink-0" />
-              </a>
-            </div>
-          ) : (
-            <p className="text-sm text-foreground/48 font-normal">게시물 링크가 없습니다.</p>
-          )}
-        </Card>
+  if (!content) {
+    if (event.status !== "PENDING") {
+      return <p className="text-sm text-muted-foreground">생성된 컨텐츠가 없습니다.</p>;
+    }
+    return (
+      <div role="status" className="flex flex-col gap-4">
+        <span className="sr-only">컨텐츠 생성 중</span>
+        <Skeleton className="h-12 w-full rounded-xl" />
+        <Skeleton className="aspect-3/2 w-full rounded-[20px]" />
+      </div>
+    );
+  }
 
-        <Card>
-          <p className="text-xl font-medium text-foreground">게시물 미리보기</p>
-          <div className="px-3 py-3 w-full rounded-xl bg-info text-base text-foreground font-normal">
-            {ad.adContent}
-          </div>
-        </Card>
+  return (
+    <>
+      {generation && <ReviewResult generation={generation} />}
+      <ProductImageViewer
+        src={resolveApiUrl(content.imageUrl)}
+        alt={content.title ?? "광고 이미지"}
+        title="광고 이미지"
+        footer={<ContentText content={content} />}
+      />
+    </>
+  );
+}
 
+function AdDetailSkeleton() {
+  return (
+    <div className="flex flex-col gap-4 px-5 pt-1">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-4 w-16" />
+      </div>
+      <Skeleton className="h-12 w-full rounded-xl" />
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-8 w-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function AdDetail({ eventId }: { eventId: number }) {
+  const { open } = useInspector();
+  const { event, error, isLoading, refetch } = useAdEvent(eventId);
+
+  if (!event) {
+    if (isLoading) return <AdDetailSkeleton />;
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-1 px-5 text-center">
+        <p className="text-sm">광고 정보를 불러오지 못했습니다.</p>
+        {error instanceof Error && <p className="text-xs text-muted-foreground">{error.message}</p>}
+      </div>
+    );
+  }
+
+  const productName = event.productSnapshot.productNew.name;
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <article>
+        <div className="flex flex-col gap-4 px-5 pt-1 pb-6">
+          <header className="flex flex-col gap-1">
+            <h2 className="text-2xl font-medium break-keep">
+              {productName} - {EVENT_TYPE_LABEL[event.eventType]}
+            </h2>
+            <p className="text-sm text-muted-foreground">광고 #{event.eventId}</p>
+          </header>
+
+          <AdPriceChange event={event} className="rounded-xl p-3" />
+
+          <dl>
+            <PropertyRow icon={CalendarDays} label="시작 시각">
+              <dd className="tabular-nums">{formatDateTime(event.createdAt)}</dd>
+            </PropertyRow>
+            <PropertyRow icon={RefreshCw} label="마지막 업데이트" className="border-t">
+              <dd className="tabular-nums">{formatDateTime(event.updatedAt)}</dd>
+            </PropertyRow>
+            <PropertyRow icon={Tag} label="상품" className="border-t">
+              {/* 긴 상품명이 라벨을 밀지 않게 너비 제한 */}
+              <dd className="flex max-w-3/4 min-w-0">
+                <Badge asChild variant="outline" className="max-w-full shrink cursor-pointer font-normal hover:bg-muted">
+                  <button type="button" onClick={() => open({ type: "product", id: event.productId })}>
+                    <AdProductLabel id={event.productId} name={productName} />
+                  </button>
+                </Badge>
+              </dd>
+            </PropertyRow>
+            <PropertyRow icon={Shapes} label="이벤트 종류" className="border-t">
+              <dd>
+                <AdEventTypeBadge type={event.eventType} />
+              </dd>
+            </PropertyRow>
+            <PropertyRow icon={LoaderCircle} label="상태" className="border-t">
+              <dd>
+                <AdStatusBadge status={event.status} />
+              </dd>
+            </PropertyRow>
+          </dl>
+        </div>
+
+        <Section title="진행 현황">
+          <AdPipelineTrace event={event} onRetried={refetch} />
+          {event.post && <PostCard post={event.post} />}
+        </Section>
+
+        <Section title="생성된 컨텐츠">
+          <GeneratedContent event={event} />
+        </Section>
+      </article>
     </div>
   );
 }
