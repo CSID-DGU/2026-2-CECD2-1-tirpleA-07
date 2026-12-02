@@ -187,8 +187,9 @@ export default function ProductTable({
         containerClassName="@container min-h-0 flex-1 overflow-auto border-b"
         className={`min-w-120 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
       >
-        {/* 스크롤해도 머리글 고정. border-collapse에서 sticky 행의 border가 따라오지 않아 그림자로 구분선 표시 */}
-        <TableHeader className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--color-border)] [&_tr]:border-b-0">
+        {/* 스크롤해도 머리글 고정. border-collapse에서 sticky 행의 border가 따라오지 않아 그림자로 구분선 표시.
+            Safari는 thead의 그림자를 그리지 않으므로 th에 지정 */}
+        <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_-1px_0_var(--color-border)] [&_tr]:border-b-0">
           <TableRow className="hover:bg-transparent">
             {COLUMNS.map(({ label, className }) => (
               <TableHead key={label} className={className}>
@@ -197,7 +198,8 @@ export default function ProductTable({
             ))}
           </TableRow>
         </TableHeader>
-        <TableBody>
+        {/* Safari는 행 선을 겹쳐 그려 다크의 반투명 테두리가 더 밝아지므로, 같은 밝기의 불투명한 색으로 지정 */}
+        <TableBody className="dark:[&_tr]:border-[color-mix(in_srgb,var(--background),white_10%)]">
           {products.length === 0 && !isLoading ? (
             <TableRow className="hover:bg-transparent">
               {/* 상품 설명 열이 숨겨지면 colSpan도 하나 줄여야 머리글 너비가 틀어지지 않아, 둘 중 하나만 표시 */}
