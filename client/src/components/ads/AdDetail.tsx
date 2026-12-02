@@ -72,7 +72,9 @@ function ReviewResult({ generation }: { generation: AdGeneration }) {
   // 승인된 문구(content)가 없으면 반려
   const isApproved = !!generation.content;
   return (
-    <div className="flex gap-2 rounded-xl border px-2.5 py-2 text-sm">
+    <div
+      className={`flex gap-2 rounded-xl border px-2.5 py-2 text-sm ${isApproved ? "" : "border-warning/15 bg-warning/5"}`}
+    >
       {isApproved ? (
         <CircleCheck className="mt-0.5 size-4 shrink-0" />
       ) : (
