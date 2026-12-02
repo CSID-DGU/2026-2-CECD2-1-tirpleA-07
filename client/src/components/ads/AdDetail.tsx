@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ExpandableText } from "@/components/common/ExpandableText";
 import { PropertyRow } from "@/components/common/PropertyRow";
 import { ProductImageViewer } from "@/components/products/ProductImageViewer";
+import { ProductProperties } from "@/components/products/ProductProperties";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,7 +15,7 @@ import { useAdEvent } from "@/hooks/use-ad-event";
 import { formatDateTime, getAdTitle, getLatestGeneration } from "@/lib/adPipeline";
 import { getReviewFindings } from "@/lib/reviewFindings";
 import { resolveApiUrl } from "@/services/api";
-import { AdContent, AdEventDetail, AdGeneration } from "@/types/adEvent";
+import { AdContent, AdEventDetail, AdGeneration, ProductInfo } from "@/types/adEvent";
 import { AdEventTypeBadge, AdProductLabel, AdStatusBadge } from "./AdBadges";
 import { AdPipelineTrace } from "./AdPipelineTrace";
 import { AdPriceChange } from "./AdPriceChange";
@@ -160,6 +161,28 @@ function GeneratedContent({ event }: { event: AdEventDetail }) {
   );
 }
 
+// 이벤트 시점의 상품 정보. 상품 칩으로 여는 현재 상품과 다를 수 있음.
+// 생성된 이미지와 헷갈리지 않게 상품 이미지는 작게 보여줌
+function ProductSnapshot({ product, createdAt }: { product: ProductInfo; createdAt: string }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        {product.imageUrl && (
+          // 외부 URL을 그대로 쓰므로 next/image 대신 img 사용
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={product.imageUrl} alt="" className="size-10 shrink-0 rounded-md bg-muted object-cover" />
+        )}
+        <div className="min-w-0 flex-1">
+          {/* 상품명 아래에 두면 표의 상품 번호처럼 보여서 위에 둠 */}
+          <p className="text-[13px] leading-5 text-muted-foreground tabular-nums">{formatDateTime(createdAt)}</p>
+          <p className="text-sm font-medium break-keep wrap-anywhere">{product.name}</p>
+        </div>
+      </div>
+      <ProductProperties product={product} />
+    </div>
+  );
+}
+
 function AdDetailSkeleton() {
   return (
     <div className="flex flex-col gap-4 px-5 pt-1">
@@ -241,6 +264,10 @@ export default function AdDetail({ eventId }: { eventId: number }) {
 
         <Section title="생성된 컨텐츠">
           <GeneratedContent event={event} />
+        </Section>
+
+        <Section title="상품 스냅샷">
+          <ProductSnapshot product={event.productSnapshot.productNew} createdAt={event.createdAt} />
         </Section>
       </article>
     </div>
