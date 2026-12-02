@@ -5,17 +5,14 @@ import { Product } from "@/types/product";
 
 interface ProductTableRowProps {
   product: Product;
-  isSelected: boolean;
   onSelect: (id: number) => void;
 }
 
-export function ProductTableRow({ product, isSelected, onSelect }: ProductTableRowProps) {
+export function ProductTableRow({ product, onSelect }: ProductTableRowProps) {
   const isDiscounted = product.listPrice > product.price;
 
   return (
     <TableRow
-      data-state={isSelected ? "selected" : undefined}
-      aria-selected={isSelected}
       tabIndex={0}
       onClick={() => onSelect(product.id)}
       onKeyDown={(e) => {

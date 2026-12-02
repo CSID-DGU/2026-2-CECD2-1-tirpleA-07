@@ -8,7 +8,7 @@ import { useInspector } from "@/contexts/InspectorContext";
 import { useProductEditor } from "@/contexts/ProductEditorContext";
 
 export default function ProductDashboardClient() {
-  const { open, activeTab } = useInspector();
+  const { open } = useInspector();
   const { openCreate, productsVersion } = useProductEditor();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -22,8 +22,6 @@ export default function ProductDashboardClient() {
   const searchTermRef = useRef("");
   const currentPageRef = useRef(0);
   const sortTypeRef = useRef<SortType>("CREATED_AT_DESC");
-
-  const selectedProductId = activeTab?.type === "product" ? activeTab.id : null;
 
   const fetchProducts = useCallback(async (search: string, page: number, sort: SortType) => {
     setIsLoading(true);
@@ -77,7 +75,6 @@ export default function ProductDashboardClient() {
     <div className="h-full">
       <ProductTable
         products={products}
-        selectedId={selectedProductId}
         onSelect={handleSelectProduct}
         onAddNew={openCreate}
         currentPage={currentPage}

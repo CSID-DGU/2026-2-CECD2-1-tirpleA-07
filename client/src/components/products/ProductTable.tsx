@@ -49,7 +49,6 @@ const COLUMNS: { label: string; className?: string }[] = [
 
 interface ProductTableProps {
   products: Product[];
-  selectedId: number | null;
   onSelect: (id: number) => void;
   onAddNew: () => void;
   currentPage: number;
@@ -65,7 +64,6 @@ interface ProductTableProps {
 
 export default function ProductTable({
   products,
-  selectedId,
   onSelect,
   onAddNew,
   currentPage,
@@ -210,7 +208,6 @@ export default function ProductTable({
               <ProductTableRow
                 key={product.id}
                 product={product}
-                isSelected={selectedId === product.id}
                 onSelect={onSelect}
               />
             ))
