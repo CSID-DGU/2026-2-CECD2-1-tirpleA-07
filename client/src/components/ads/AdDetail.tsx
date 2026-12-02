@@ -148,8 +148,8 @@ function GeneratedContent({ event }: { event: AdEventDetail }) {
       {generation && <ReviewResult generation={generation} />}
       <ProductImageViewer
         src={resolveApiUrl(content.imageUrl)}
-        alt={content.title ?? "광고 이미지"}
-        title="광고 이미지"
+        alt={content.title ?? "생성된 이미지"}
+        title="생성된 이미지"
         footer={<ContentText content={content} highlighted={!!findings.length} />}
       />
       {!!findings.length && <ReviewFindingList />}
