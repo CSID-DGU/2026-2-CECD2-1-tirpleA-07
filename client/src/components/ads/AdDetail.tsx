@@ -99,7 +99,7 @@ function ContentText({ content }: { content: AdContent }) {
         <ul aria-label="해시태그" className="flex flex-wrap gap-1">
           {content.hashtags.map((tag, i) => (
             <li key={i} className="max-w-full">
-              <Badge variant="secondary" className="max-w-full bg-muted font-normal">
+              <Badge variant="secondary" className="max-w-full bg-card font-normal">
                 <span className="truncate">{tag}</span>
               </Badge>
             </li>

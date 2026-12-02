@@ -106,7 +106,7 @@ function ImageStage({ src, alt }: { src: string | null; alt: string }) {
             panning={{ disabled: !isZoomed }}
             onTransform={(ref, state) => {
               setIsZoomed(state.scale > 1.001);
-              // 이미지 모서리 반경이 배율만큼 커지지 않도록 배율을 CSS 변수로 전달 (리렌더 없이 DOM에 직접)
+              // 이미지 모서리 반경과 그림자가 배율만큼 커지지 않도록 배율을 CSS 변수로 전달 (리렌더 없이 DOM에 직접)
               ref.instance.contentComponent?.style.setProperty("--zoom", String(state.scale));
             }}
           >
@@ -116,14 +116,14 @@ function ImageStage({ src, alt }: { src: string | null; alt: string }) {
                   wrapperStyle={{ width: "100%", height: "100%", overflow: "visible" }}
                   contentStyle={{ width: fitted.width, height: fitted.height }}
                 >
-                  {/* 외부 URL을 그대로 쓰므로 next/image 대신 img 사용 */}
+                  {/* 외부 URL을 그대로 쓰므로 next/image 대신 img 사용. 그림자는 프레임에 잘리지 않게 여백 12px 안에 들어오는 크기 */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={src}
                     alt={alt}
                     draggable={false}
                     style={{ borderRadius: `calc(${IMAGE_RADIUS}px / var(--zoom, 1))` }}
-                    className={`size-full object-cover select-none ${isZoomed ? "cursor-grab active:cursor-grabbing" : ""}`}
+                    className={`size-full object-cover shadow-[0_calc(2px/var(--zoom,1))_calc(8px/var(--zoom,1))_0_rgb(0_0_0/0.2)] select-none dark:shadow-[0_calc(2px/var(--zoom,1))_calc(8px/var(--zoom,1))_0_rgb(0_0_0/0.5)] ${isZoomed ? "cursor-grab active:cursor-grabbing" : ""}`}
                   />
                 </TransformComponent>
 
@@ -149,7 +149,7 @@ function ImageStage({ src, alt }: { src: string | null; alt: string }) {
 }
 
 /**
- * 상품 이미지 영역. 왼쪽 위에 제목, 오른쪽 위에 확대·축소 버튼이 떠 있고,
+ * 상품 이미지 영역. 왼쪽 위에 제목(마우스를 올렸을 때만), 오른쪽 위에 확대·축소 버튼이 떠 있고,
  * footer를 넘기면 이미지 아래에 선으로 나뉜 푸터가 붙음 (편집 창의 이미지 URL 입력 등).
  */
 export function ProductImageViewer({
@@ -165,15 +165,15 @@ export function ProductImageViewer({
 }) {
   return (
     <div className="w-full overflow-hidden rounded-[20px] border border-dashed bg-muted">
-      <div className="relative aspect-3/2 overflow-hidden">
+      <div className="group/stage relative aspect-3/2 overflow-hidden">
         {/* key: 이미지가 바뀌면 확대 상태와 크기를 초기화. 푸터의 입력칸은 그대로 유지됨 */}
         <ImageStage key={src ?? "none"} src={src} alt={alt} />
         {/* 오른쪽 버튼(28px)과 높이·모서리를 맞춤. 이미지 드래그를 막지 않게 pointer-events-none */}
-        <span className="pointer-events-none absolute top-3 left-3 z-10 flex h-7 items-center rounded-md bg-card/70 px-2 text-[13px] font-medium backdrop-blur-sm">
+        <span className="pointer-events-none absolute top-3 left-3 z-10 flex h-7 items-center rounded-md bg-card/70 px-2 text-[13px] font-medium opacity-0 backdrop-blur-sm transition-opacity group-hover/stage:opacity-100">
           {title}
         </span>
       </div>
-      {footer && <div className="border-t border-dashed bg-card">{footer}</div>}
+      {footer && <div className="border-t border-dashed">{footer}</div>}
     </div>
   );
 }
