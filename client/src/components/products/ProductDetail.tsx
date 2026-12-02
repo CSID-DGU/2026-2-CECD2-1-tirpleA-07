@@ -57,11 +57,11 @@ function Description({ text }: { text: string }) {
   }, [expanded, text]);
 
   if (!text.trim()) {
-    return <p className="border-l pl-2 text-sm text-muted-foreground">설명이 없습니다</p>;
+    return <p className="border-l pl-3 text-sm text-muted-foreground">설명이 없습니다</p>;
   }
 
   return (
-    <div className="flex flex-col items-end gap-2 border-l pl-2">
+    <div className="flex flex-col items-end gap-2 border-l pl-3">
       <p ref={ref} className={`w-full text-sm whitespace-pre-line ${expanded ? "" : "line-clamp-8"}`}>
         {text}
       </p>
