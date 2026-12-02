@@ -31,8 +31,8 @@ function AdTitle({ event }: { event: AdEventSummary }) {
     );
   }
 
-  // 글만 게시되는 광고는 이미지가 없어 광고를 만들 때의 상품 이미지로 대신함
-  const image = resolveApiUrl(content.imageUrl) ?? detail.productSnapshot.productNew.imageUrl;
+  // 글만 게시되는 광고는 이미지가 없음. 이미지가 있는 광고로 보이지 않게 상품 이미지로 대신하지 않음
+  const image = resolveApiUrl(content.imageUrl);
   const title = content.title ?? "제목 없음";
 
   return (
