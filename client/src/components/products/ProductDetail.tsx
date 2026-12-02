@@ -1,6 +1,6 @@
 "use client";
 
-import { DollarSign, FileText, Inbox, Pencil, Shapes, Tag } from "lucide-react";
+import { Boxes, DollarSign, FileText, LayoutGrid, Pencil, Tag } from "lucide-react";
 
 import { ExpandableText } from "@/components/common/ExpandableText";
 import { PropertyRow } from "@/components/common/PropertyRow";
@@ -61,7 +61,7 @@ export default function ProductDetail({ id }: { id: number }) {
           <ProductImageViewer src={product.imageUrl} alt={product.name} />
 
           <dl>
-            <PropertyRow icon={Shapes} label="카테고리">
+            <PropertyRow icon={LayoutGrid} label="카테고리">
               {/* 긴 카테고리가 라벨을 밀지 않게 너비 제한 */}
               <dd className="max-w-2/3">
                 <CategoryBadge category={product.category} />
@@ -76,7 +76,7 @@ export default function ProductDetail({ id }: { id: number }) {
               )}
               <dd className="tabular-nums">{product.price.toLocaleString()} 원</dd>
             </PropertyRow>
-            <PropertyRow icon={Inbox} label="수량" className="border-t">
+            <PropertyRow icon={Boxes} label="수량" className="border-t">
               <dd className="tabular-nums">{product.quantity.toLocaleString()}</dd>
             </PropertyRow>
             <PropertyRow

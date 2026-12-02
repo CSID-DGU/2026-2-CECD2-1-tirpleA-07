@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleCheck, Copy, LoaderCircle, RefreshCw, Shapes, ShieldAlert, Tag } from "lucide-react";
+import { CalendarDays, CircleCheck, CircleDot, Copy, RefreshCw, ShieldAlert, Tag, Zap } from "lucide-react";
 import { toast } from "sonner";
 
 import { ExpandableText } from "@/components/common/ExpandableText";
@@ -205,12 +205,12 @@ export default function AdDetail({ eventId }: { eventId: number }) {
                 </Badge>
               </dd>
             </PropertyRow>
-            <PropertyRow icon={Shapes} label="이벤트 종류" className="border-t">
+            <PropertyRow icon={Zap} label="이벤트 종류" className="border-t">
               <dd>
                 <AdEventTypeBadge type={event.eventType} />
               </dd>
             </PropertyRow>
-            <PropertyRow icon={LoaderCircle} label="상태" className="border-t">
+            <PropertyRow icon={CircleDot} label="상태" className="border-t">
               <dd>
                 <AdStatusBadge status={event.status} />
               </dd>
