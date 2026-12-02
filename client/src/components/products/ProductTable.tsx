@@ -126,6 +126,36 @@ export default function ProductTable({
       <header className="flex items-center gap-3">
         <h1 className="flex-1 truncate text-[28px] font-medium">{LABELS.products.nav}</h1>
 
+        <Button onClick={onAddNew}>
+          <Plus data-icon="inline-start" />
+          새 상품 추가
+        </Button>
+      </header>
+
+      <div className="flex items-center gap-3">
+        <InputGroup variant="filled">
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="search"
+            placeholder="검색어를 입력해주세요"
+            aria-label="상품 검색"
+            value={localSearchTerm}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={handleCompositionEnd}
+          />
+          {localSearchTerm && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton size="icon-xs" aria-label="검색어 지우기" onClick={handleClear}>
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="icon" aria-label="정렬">
@@ -146,35 +176,7 @@ export default function ProductTable({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-
-        <Button onClick={onAddNew}>
-          <Plus data-icon="inline-start" />
-          새 상품 추가
-        </Button>
-      </header>
-
-      <InputGroup variant="filled">
-        <InputGroupAddon>
-          <Search />
-        </InputGroupAddon>
-        <InputGroupInput
-          type="search"
-          placeholder="검색어를 입력해주세요"
-          aria-label="상품 검색"
-          value={localSearchTerm}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onCompositionStart={() => setIsComposing(true)}
-          onCompositionEnd={handleCompositionEnd}
-        />
-        {localSearchTerm && (
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton size="icon-xs" aria-label="검색어 지우기" onClick={handleClear}>
-              <X />
-            </InputGroupButton>
-          </InputGroupAddon>
-        )}
-      </InputGroup>
+      </div>
 
       {/* 테이블 영역만 스크롤. 고정 너비 열 합계(288px) + 상품 명 최소 192px라 좁으면 가로 스크롤 */}
       <Table
