@@ -164,7 +164,7 @@ export default function ProductDetail({ id }: { id: number }) {
         onClick={() => openEdit(product)}
       >
         상품 정보 수정
-        <Pencil data-icon="inline-end" />
+        <Pencil data-icon="inline-end" className="size-3.5" />
       </Button>
     </div>
   );
