@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { ExpandableText } from "@/components/common/ExpandableText";
 import { PropertyRow } from "@/components/common/PropertyRow";
+import { StickySectionTitle } from "@/components/common/StickySectionTitle";
 import { ProductImageViewer } from "@/components/products/ProductImageViewer";
 import { ProductProperties } from "@/components/products/ProductProperties";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +25,7 @@ import { HighlightedText, ReviewFindingList, ReviewFindingsProvider } from "./Ad
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-4 border-t-8 border-muted px-5 py-6">
-      <h3 className="font-medium">{title}</h3>
+      <StickySectionTitle>{title}</StickySectionTitle>
       {children}
     </section>
   );
@@ -221,7 +222,7 @@ export default function AdDetail({ eventId }: { eventId: number }) {
   const productName = event.productSnapshot.productNew.name;
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="min-h-0 flex-1 scroll-pt-14 overflow-y-auto">
       {/* pb-4: 마지막 섹션의 여백(24px)과 합쳐 맨 아래에 40px을 둠 */}
       <article className="pb-4">
         <div className="flex flex-col gap-4 px-5 pt-1 pb-6">

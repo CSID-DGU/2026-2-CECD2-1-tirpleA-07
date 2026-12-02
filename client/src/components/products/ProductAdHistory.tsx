@@ -1,6 +1,7 @@
 "use client";
 
 import { AdEventCard } from "@/components/ads/AdEventCard";
+import { StickySectionTitle } from "@/components/common/StickySectionTitle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdEvents } from "@/hooks/use-ad-events";
 import { parseLocalDateTime } from "@/lib/adPipeline";
@@ -35,7 +36,7 @@ export default function ProductAdHistory({ productId }: { productId: number }) {
 
   return (
     <section className="flex flex-col gap-4">
-      <h3 className="font-medium">광고 기록</h3>
+      <StickySectionTitle>광고 기록</StickySectionTitle>
 
       {isLoading ? (
         <div className="flex flex-col gap-3">

@@ -45,7 +45,7 @@ export default function ProductDetail({ id }: { id: number }) {
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div className="h-full overflow-y-auto">
+      <div className="h-full scroll-pt-14 overflow-y-auto">
         <article className="flex flex-col gap-4 px-5 pt-1 pb-6">
           <header className="flex flex-col gap-1">
             <h2 className="text-2xl font-medium break-keep">{product.name}</h2>
