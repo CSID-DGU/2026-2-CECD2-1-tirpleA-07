@@ -218,7 +218,8 @@ export default function AdDetail({ eventId }: { eventId: number }) {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <article>
+      {/* pb-4: 마지막 섹션의 여백(24px)과 합쳐 맨 아래에 40px을 둠 */}
+      <article className="pb-4">
         <div className="flex flex-col gap-4 px-5 pt-1 pb-6">
           <header className="flex flex-col gap-1">
             <h2 className="text-2xl font-medium break-keep">{getAdTitle(event)}</h2>
