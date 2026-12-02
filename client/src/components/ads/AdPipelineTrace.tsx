@@ -58,8 +58,19 @@ function StepLine({ step, time }: { step: PipelineStep; time?: string | null }) 
   );
 }
 
-/** 광고 파이프라인 단계 목록. 실패·반려 단계는 펼쳐서 사유와 재시도 버튼을 볼 수 있음 */
-export function AdPipelineTrace({ event, onRetried }: { event: AdEventDetail; onRetried: () => void }) {
+/**
+ * 광고 파이프라인 단계 목록. 실패·반려 단계는 펼쳐서 사유와 재시도 버튼을 볼 수 있음.
+ * 반려 사유를 다른 곳에서 보여주는 화면에서는 hideReviewReason으로 반려 단계를 펼치지 않게 함
+ */
+export function AdPipelineTrace({
+  event,
+  onRetried,
+  hideReviewReason = false,
+}: {
+  event: AdEventDetail;
+  onRetried: () => void;
+  hideReviewReason?: boolean;
+}) {
   const eventDate = parseLocalDateTime(event.createdAt);
   return (
     // trace는 놓이는 영역에서 글자 크기를 정하는 전제 (단계 줄만 자체 text-sm).
@@ -67,7 +78,8 @@ export function AdPipelineTrace({ event, onRetried }: { event: AdEventDetail; on
     <Trace className="text-sm">
       {getPipelineSteps(event).map((step) => {
         const time = stepTime(step, eventDate);
-        if (!step.detail) return <StepLine key={step.key} step={step} time={time} />;
+        if (!step.detail || (hideReviewReason && step.status === "rejected"))
+          return <StepLine key={step.key} step={step} time={time} />;
         // 실패·반려 단계는 눌러서 사유를 펼침.
         // 펼침 버튼은 안의 내용 맨 뒤에 화살표를 붙이므로, 시각은 버튼 밖에 두어
         // 화살표가 원본처럼 항목 이름 바로 뒤에 오고 시각 정렬도 다른 줄과 맞게 함

@@ -232,7 +232,7 @@ export default function AdDetail({ eventId }: { eventId: number }) {
         </div>
 
         <Section title="진행 현황">
-          <AdPipelineTrace event={event} onRetried={refetch} />
+          <AdPipelineTrace event={event} onRetried={refetch} hideReviewReason />
           {event.post && <PostCard post={event.post} />}
         </Section>
 
