@@ -12,11 +12,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useInspector } from "@/contexts/InspectorContext";
 import { useAdEvent } from "@/hooks/use-ad-event";
 import { formatDateTime, getAdTitle, getLatestGeneration } from "@/lib/adPipeline";
+import { getReviewFindings } from "@/lib/reviewFindings";
 import { resolveApiUrl } from "@/services/api";
 import { AdContent, AdEventDetail, AdGeneration } from "@/types/adEvent";
 import { AdEventTypeBadge, AdProductLabel, AdStatusBadge } from "./AdBadges";
 import { AdPipelineTrace } from "./AdPipelineTrace";
 import { AdPriceChange } from "./AdPriceChange";
+import { HighlightedText, ReviewFindingList, ReviewFindingsProvider } from "./AdReviewFindings";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -91,19 +93,26 @@ function ReviewResult({ generation }: { generation: AdGeneration }) {
 }
 
 // 게시물에 올라가는 순서(제목 → 본문 → CTA → 해시태그)대로 이미지 푸터에 표시.
-// CTA는 40자 이내의 문장이라 배지 대신 굵기로 구분함
-function ContentText({ content }: { content: AdContent }) {
+// CTA는 40자 이내의 문장이라 배지 대신 굵기로 구분함.
+// highlighted: 심의에서 지적된 문구를 강조함. 강조가 접혀서 가려지지 않게 본문을 모두 펼침
+function ContentText({ content, highlighted }: { content: AdContent; highlighted: boolean }) {
+  const render = (text: string) => (highlighted ? <HighlightedText text={text} /> : text);
   return (
     <div className="flex flex-col gap-2 p-3">
-      {content.title && <h4 className="font-medium break-keep">{content.title}</h4>}
-      {content.body && <ExpandableText text={content.body} />}
-      {content.cta && <p className="text-sm font-medium">{content.cta}</p>}
+      {content.title && <h4 className="font-medium break-keep">{render(content.title)}</h4>}
+      {content.body &&
+        (highlighted ? (
+          <p className="text-sm whitespace-pre-line">{render(content.body)}</p>
+        ) : (
+          <ExpandableText text={content.body} />
+        ))}
+      {content.cta && <p className="text-sm font-medium">{render(content.cta)}</p>}
       {!!content.hashtags?.length && (
         <ul aria-label="해시태그" className="flex flex-wrap gap-1">
           {content.hashtags.map((tag, i) => (
             <li key={i} className="max-w-full">
               <Badge variant="secondary" className="max-w-full bg-card font-normal">
-                <span className="truncate">{tag}</span>
+                <span className="truncate">{render(tag)}</span>
               </Badge>
             </li>
           ))}
@@ -131,16 +140,20 @@ function GeneratedContent({ event }: { event: AdEventDetail }) {
     );
   }
 
+  // 승인된 문구는 위반을 이미 고친 것이라 반려된 초안에만 문제를 표시함
+  const findings = generation && !generation.content ? getReviewFindings(generation) : [];
+
   return (
-    <>
+    <ReviewFindingsProvider findings={findings}>
       {generation && <ReviewResult generation={generation} />}
       <ProductImageViewer
         src={resolveApiUrl(content.imageUrl)}
         alt={content.title ?? "광고 이미지"}
         title="광고 이미지"
-        footer={<ContentText content={content} />}
+        footer={<ContentText content={content} highlighted={!!findings.length} />}
       />
-    </>
+      {!!findings.length && <ReviewFindingList />}
+    </ReviewFindingsProvider>
   );
 }
 
