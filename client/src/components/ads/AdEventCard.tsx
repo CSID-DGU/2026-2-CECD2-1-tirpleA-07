@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInspector } from "@/contexts/InspectorContext";
 import { getPreviewContent, getRetryCount, parseLocalDateTime } from "@/lib/adPipeline";
+import { resolveApiUrl } from "@/services/api";
 import { AdEventDetail } from "@/types/adEvent";
 import { AdEventTypeBadge } from "./AdBadges";
 import { AdPipelineTrace } from "./AdPipelineTrace";
@@ -23,7 +24,7 @@ const PREVIEW_TEXT_MASK: React.CSSProperties = {
 function AdPreview({ event }: { event: AdEventDetail }) {
   const { open } = useInspector();
   const content = getPreviewContent(event);
-  const image = content?.imageUrl ?? event.productSnapshot.productNew.imageUrl;
+  const image = resolveApiUrl(content?.imageUrl) ?? event.productSnapshot.productNew.imageUrl;
   const text = [content?.title, content?.body].filter(Boolean).join(" ");
   // 아직 문구가 없는 광고는 스켈레톤으로 대체. 생성 중(PENDING)일 때만 깜빡이고, 실패하면 멈춰 있음.
   // 기본색(muted)은 미리보기 배경과 같아 보이지 않으므로 덮어씀
