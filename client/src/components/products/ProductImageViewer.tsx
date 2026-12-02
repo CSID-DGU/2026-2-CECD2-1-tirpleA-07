@@ -127,8 +127,10 @@ function ImageStage({ src, alt }: { src: string | null; alt: string }) {
                   />
                 </TransformComponent>
 
-                {/* viewport 기준 위치라 inset-3만큼 보정해 프레임 우상단 12px에 맞춤 */}
-                <div className="absolute top-0 right-0 z-10 flex gap-1">
+                {/* viewport 기준 위치라 inset-3만큼 보정해 프레임 우상단 12px에 맞춤.
+                    will-change: Safari는 편집 창 안에서 transform이 걸린 이미지를
+                    z-index와 상관없이 버튼 위에 그리므로, 버튼도 별도 레이어로 올림 */}
+                <div className="absolute top-0 right-0 z-10 flex gap-1 will-change-transform">
                   <ControlButton label="축소" onClick={() => zoomOut()} disabled={!isZoomed}>
                     <ZoomOut className="size-4" />
                   </ControlButton>
