@@ -92,7 +92,7 @@ function generateStep(event: AdEventDetail): PipelineStep {
         ...base,
         status: "rejected",
         at,
-        detail: `심의 반려${attempt.generation?.reviewReason ? `: ${attempt.generation.reviewReason}` : ""}`,
+        detail: attempt.generation?.reviewReason || null,
       };
     default:
       return failedStep(base, event, attempt);
@@ -113,11 +113,18 @@ function publishStep(event: AdEventDetail): PipelineStep {
   return failedStep(base, event, attempt);
 }
 
+// 단계 이름 뒤에 반려·실패를 붙임 (예: "발행 - 실패")
+function withOutcome(step: PipelineStep): PipelineStep {
+  if (step.status === "rejected") return { ...step, label: `${step.label} - 반려` };
+  if (step.status === "error") return { ...step, label: `${step.label} - 실패` };
+  return step;
+}
+
 export function getPipelineSteps(event: AdEventDetail): PipelineStep[] {
   return [
     { key: "detect", label: "이벤트 감지", status: "done", at: parseLocalDateTime(event.createdAt), detail: null },
-    generateStep(event),
-    publishStep(event),
+    withOutcome(generateStep(event)),
+    withOutcome(publishStep(event)),
   ];
 }
 
