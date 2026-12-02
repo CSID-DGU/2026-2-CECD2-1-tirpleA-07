@@ -36,10 +36,16 @@ export function ProductTableRow({ product, onSelect }: ProductTableRowProps) {
             )}
           </div>
           <div className="min-w-0">
-            <div className="truncate">{product.name}</div>
+            <div className="truncate" title={product.name}>
+              {product.name}
+            </div>
             <div className="text-xs text-muted-foreground tabular-nums">#{product.id}</div>
           </div>
         </div>
+      </TableCell>
+      <TableCell className="hidden text-muted-foreground @2xl:table-cell">
+        {/* 줄바꿈은 공백으로 이어져 한 줄로 표시됨 */}
+        <div className="truncate">{product.description?.trim() || "-"}</div>
       </TableCell>
       <TableCell>
         <CategoryBadge category={product.category} />

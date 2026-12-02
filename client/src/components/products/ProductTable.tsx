@@ -41,7 +41,9 @@ const SORT_OPTIONS: { value: SortType; label: string }[] = [
 ];
 
 const COLUMNS: { label: string; className?: string }[] = [
-  { label: "상품 명" }, // 썸네일 + 상품명 + #ID
+  { label: "상품 명", className: "@2xl:w-50" }, // 썸네일 + 상품명 + #ID
+  // 표가 좁으면(672px 미만) 숨기고, 넓으면 남는 너비를 모두 차지함
+  { label: "상품 설명", className: "hidden @2xl:table-cell" },
   { label: "카테고리", className: "w-24" },
   { label: "가격", className: "w-28 text-right" },
   { label: "수량", className: "w-20 text-right" },
@@ -182,7 +184,7 @@ export default function ProductTable({
       <Table
         ref={tableRef}
         aria-busy={isLoading}
-        containerClassName="min-h-0 flex-1 overflow-auto border-b"
+        containerClassName="@container min-h-0 flex-1 overflow-auto border-b"
         className={`min-w-120 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
       >
         {/* 스크롤해도 머리글 고정. border-collapse에서 sticky 행의 border가 따라오지 않아 그림자로 구분선 표시 */}
@@ -198,12 +200,19 @@ export default function ProductTable({
         <TableBody>
           {products.length === 0 && !isLoading ? (
             <TableRow className="hover:bg-transparent">
-              <TableCell
-                colSpan={COLUMNS.length}
-                className={`h-40 text-center ${error ? "text-destructive" : "text-muted-foreground"}`}
-              >
-                {error ?? "상품이 없습니다"}
-              </TableCell>
+              {/* 상품 설명 열이 숨겨지면 colSpan도 하나 줄여야 머리글 너비가 틀어지지 않아, 둘 중 하나만 표시 */}
+              {[
+                { colSpan: COLUMNS.length - 1, className: "@2xl:hidden" },
+                { colSpan: COLUMNS.length, className: "hidden @2xl:table-cell" },
+              ].map(({ colSpan, className }) => (
+                <TableCell
+                  key={colSpan}
+                  colSpan={colSpan}
+                  className={`h-40 text-center ${error ? "text-destructive" : "text-muted-foreground"} ${className}`}
+                >
+                  {error ?? "상품이 없습니다"}
+                </TableCell>
+              ))}
             </TableRow>
           ) : (
             products.map((product) => (
