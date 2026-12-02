@@ -27,11 +27,28 @@ export type ProductInfo = {
   imageUrl: string | null;
 };
 
+/** 심의 항목 하나의 판정. 항목 번호(item)는 agent 내부 값이라 쓰지 않음 */
+export type ReviewCheck = {
+  violated: boolean | null;
+  reason: string | null;
+  /** 모델이 지목한 문제 문구. 초안에 없는 문구일 수도 있음 */
+  phrases: string[];
+};
+
+export type ReviewVote = {
+  isAccepted: boolean | null;
+  reason: string | null;
+  checks: ReviewCheck[];
+};
+
 export type AdGeneration = {
   draft: AdContent | null;
   /** 승인된 문구 (반려면 null) */
   content: AdContent | null;
   reviewReason: string | null;
+  /** 채택된 투표의 votes 인덱스 */
+  selectedVote: number | null;
+  votes: ReviewVote[];
 };
 
 export type AdAttempt = {
