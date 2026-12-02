@@ -117,8 +117,7 @@ export default function ProductDetail({ id }: { id: number }) {
             <p className="text-sm text-muted-foreground">상품 #{product.id}</p>
           </header>
 
-          {/* key: 이미지가 바뀌면 확대 상태를 초기화 */}
-          <ProductImageViewer key={product.imageUrl ?? "none"} src={product.imageUrl} alt={product.name} />
+          <ProductImageViewer src={product.imageUrl} alt={product.name} />
 
           <dl>
             <PropertyRow icon={Shapes} label="카테고리">

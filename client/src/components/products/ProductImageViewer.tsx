@@ -7,7 +7,6 @@ import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-const FRAME = "relative aspect-3/2 w-full overflow-hidden rounded-[20px] border border-dashed bg-muted";
 const IMAGE_RADIUS = 8;
 
 type Size = { width: number; height: number };
@@ -26,7 +25,8 @@ function ControlButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button size="icon-xs" className="size-7" aria-label={label} onClick={onClick} disabled={disabled}>
+        {/* type: 편집 폼 안에서도 쓰이므로 submit(기본값)이 되지 않게 함 */}
+        <Button type="button" size="icon-xs" className="size-7" aria-label={label} onClick={onClick} disabled={disabled}>
           {children}
         </Button>
       </TooltipTrigger>
@@ -36,7 +36,7 @@ function ControlButton({
 }
 
 /**
- * 상품 이미지 뷰어. 확대 상태에서 드래그로 이동.
+ * 이미지와 확대·축소 버튼. 확대 상태에서 드래그로 이동. 부모의 relative 영역을 채움.
  * - 확대·축소: 버튼, Ctrl/⌘ + 휠, 트랙패드 핀치(브라우저가 ctrlKey 휠로 전달), 더블클릭
  * - 그냥 휠은 패널 스크롤에 양보
  *
@@ -45,7 +45,7 @@ function ControlButton({
  * - viewport는 overflow: visible이라 확대된 이미지는 12px 띠를 넘어 테두리 끝까지 보임(바깥 프레임이 잘라냄)
  * - centerZoomedOut: 이미지가 viewport보다 작은 축은 가운데 고정 (비율 때문에 생기는 좌우 여백)
  */
-export function ProductImageViewer({ src, alt }: { src: string | null; alt: string }) {
+function ImageStage({ src, alt }: { src: string | null; alt: string }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Size | null>(null);
   const [natural, setNatural] = useState<Size | null>(null);
@@ -65,7 +65,7 @@ export function ProductImageViewer({ src, alt }: { src: string | null; alt: stri
 
   if (!src || failedSrc === src) {
     return (
-      <div className={`${FRAME} flex flex-col items-center justify-center gap-2 text-muted-foreground`}>
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
         <ImageOff className="size-6" />
         <p className="text-sm">{src ? "이미지를 불러오지 못했습니다" : "이미지 없음"}</p>
       </div>
@@ -82,7 +82,7 @@ export function ProductImageViewer({ src, alt }: { src: string | null; alt: stri
       : null;
 
   return (
-    <div className={FRAME}>
+    <>
       {/* 원본 크기를 알아내기 위한 숨김 이미지 */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -144,6 +144,36 @@ export function ProductImageViewer({ src, alt }: { src: string | null; alt: stri
           </TransformWrapper>
         )}
       </div>
+    </>
+  );
+}
+
+/**
+ * 상품 이미지 영역. 왼쪽 위에 제목, 오른쪽 위에 확대·축소 버튼이 떠 있고,
+ * footer를 넘기면 이미지 아래에 선으로 나뉜 푸터가 붙음 (편집 창의 이미지 URL 입력 등).
+ */
+export function ProductImageViewer({
+  src,
+  alt,
+  title = "상품 이미지",
+  footer,
+}: {
+  src: string | null;
+  alt: string;
+  title?: string;
+  footer?: React.ReactNode;
+}) {
+  return (
+    <div className="w-full overflow-hidden rounded-[20px] border border-dashed bg-muted">
+      <div className="relative aspect-3/2 overflow-hidden">
+        {/* key: 이미지가 바뀌면 확대 상태와 크기를 초기화. 푸터의 입력칸은 그대로 유지됨 */}
+        <ImageStage key={src ?? "none"} src={src} alt={alt} />
+        {/* 오른쪽 버튼(28px)과 높이·모서리를 맞춤. 이미지 드래그를 막지 않게 pointer-events-none */}
+        <span className="pointer-events-none absolute top-3 left-3 z-10 flex h-7 items-center rounded-md bg-card/70 px-2 text-[13px] font-medium backdrop-blur-sm">
+          {title}
+        </span>
+      </div>
+      {footer && <div className="border-t border-dashed bg-card">{footer}</div>}
     </div>
   );
 }
