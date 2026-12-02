@@ -120,12 +120,13 @@ export default function AdTable({
         </DropdownMenu>
       </div>
 
-      {/* 테이블 영역만 스크롤. 고정 너비 열 합계(460px) + 광고 제목 최소 184px라 좁으면 가로 스크롤 */}
+      {/* 테이블 영역만 스크롤. 고정 너비 열 합계(460px) + 광고 제목 최소 184px라 좁으면 가로 스크롤.
+          영역 맨 아래 선은 after로 고정하고 table의 -mb-px로 1px 겹쳐, 끝까지 스크롤해도 마지막 행의 선과 두 줄이 되지 않음 */}
       <Table
         ref={tableRef}
         aria-busy={isLoading}
-        containerClassName="min-h-0 flex-1 overflow-auto border-b"
-        className={`min-w-161 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
+        containerClassName="flex min-h-0 flex-1 flex-col overflow-auto after:sticky after:bottom-0 after:left-0 after:mt-auto after:h-px after:shrink-0 after:bg-border dark:after:bg-[color-mix(in_srgb,var(--background),white_10%)]"
+        className={`min-w-161 -mb-px shrink-0 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
       >
         {/* 스크롤해도 머리글 고정. border-collapse에서 sticky 행의 border가 따라오지 않아 그림자로 구분선 표시.
             Safari는 thead의 그림자를 그리지 않으므로 th에 지정 */}
@@ -139,8 +140,11 @@ export default function AdTable({
             ))}
           </TableRow>
         </TableHeader>
-        {/* Safari는 행 선을 겹쳐 그려 다크의 반투명 테두리가 더 밝아지므로, 같은 밝기의 불투명한 색으로 지정 */}
-        <TableBody className="dark:[&_tr]:border-[color-mix(in_srgb,var(--background),white_10%)]">
+        {/* Safari는 행 선을 겹쳐 그려 다크의 반투명 테두리가 더 밝아지므로, 같은 밝기의 불투명한 색으로 지정.
+            마지막 행에도 선을 넣음 (빈 목록 안내는 제외) */}
+        <TableBody
+          className={`dark:[&_tr]:border-[color-mix(in_srgb,var(--background),white_10%)] ${events.length > 0 ? "[&_tr:last-child]:border-b" : ""}`}
+        >
           {events.length === 0 && !isLoading ? (
             <TableRow className="hover:bg-transparent">
               <TableCell
