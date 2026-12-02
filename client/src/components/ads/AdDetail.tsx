@@ -1,7 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleCheck, CircleDot, Copy, ImageIcon, RefreshCw, ShieldAlert, Tag, Zap } from "lucide-react";
-import { toast } from "sonner";
+import { CalendarDays, CircleCheck, CircleDot, ImageIcon, RefreshCw, ShieldAlert, Tag, Zap } from "lucide-react";
 
 import { ExpandableText } from "@/components/common/ExpandableText";
 import { PropertyRow } from "@/components/common/PropertyRow";
@@ -9,7 +8,6 @@ import { StickySectionTitle } from "@/components/common/StickySectionTitle";
 import { ProductImageViewer } from "@/components/products/ProductImageViewer";
 import { ProductProperties } from "@/components/products/ProductProperties";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInspector } from "@/contexts/InspectorContext";
 import { useAdEvent } from "@/hooks/use-ad-event";
@@ -19,6 +17,7 @@ import { resolveApiUrl } from "@/services/api";
 import { AdContent, AdEventDetail, AdGeneration, ProductInfo } from "@/types/adEvent";
 import { AdEventTypeBadge, AdProductLabel, AdStatusBadge } from "./AdBadges";
 import { AdPipelineTrace } from "./AdPipelineTrace";
+import { AdPostCard } from "./AdPostCard";
 import { AdPriceChange } from "./AdPriceChange";
 import { HighlightedText, ReviewFindingList, ReviewFindingsProvider } from "./AdReviewFindings";
 
@@ -28,46 +27,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <StickySectionTitle>{title}</StickySectionTitle>
       {children}
     </section>
-  );
-}
-
-// 게시물 카드. 이미지가 없는 광고는 글만 게시되므로 이미지 칸도 두지 않음
-function PostCard({ post }: { post: NonNullable<AdEventDetail["post"]> }) {
-  const image = resolveApiUrl(post.content?.imageUrl);
-
-  const copyUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(post.adUrl);
-      toast.success("게시물 링크를 복사했습니다");
-    } catch {
-      toast.error("링크를 복사하지 못했습니다");
-    }
-  };
-
-  return (
-    <div className="overflow-hidden rounded-xl border bg-card text-sm shadow-[0_4px_16px_0_rgb(0_0_0/0.08)]">
-      <div className="flex items-center gap-2 py-2 pr-2 pl-3">
-        <a
-          href={post.adUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="min-w-0 flex-1 truncate underline-offset-4 hover:underline"
-        >
-          {post.adUrl}
-        </a>
-        <Button variant="ghost" size="icon-xs" aria-label="게시물 링크 복사" onClick={copyUrl}>
-          <Copy />
-        </Button>
-      </div>
-      {image && (
-        // API 서버의 이미지를 그대로 쓰므로 next/image 대신 img 사용
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" className="aspect-3/2 w-full object-cover" />
-      )}
-      {post.content?.title && (
-        <p className={`p-3 font-medium break-keep ${image ? "" : "border-t"}`}>{post.content.title}</p>
-      )}
-    </div>
   );
 }
 
@@ -265,7 +224,7 @@ export default function AdDetail({ eventId }: { eventId: number }) {
 
         <Section title="진행 현황">
           <AdPipelineTrace event={event} onRetried={refetch} hideReviewReason />
-          {event.post && <PostCard post={event.post} />}
+          {event.post && <AdPostCard post={event.post} />}
         </Section>
 
         <Section title="생성된 컨텐츠">
