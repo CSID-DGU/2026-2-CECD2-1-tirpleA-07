@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const pretendard = localFont({
@@ -37,6 +38,8 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <TooltipProvider>{children}</TooltipProvider>
+          {/* 우하단은 상세 패널의 수정 버튼과 겹쳐서 위쪽 가운데에 띄움 */}
+          <Toaster position="top-center" />
         </ThemeProvider>
       </body>
     </html>
