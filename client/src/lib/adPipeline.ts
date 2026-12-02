@@ -1,4 +1,4 @@
-import { AdAttempt, AdContent, AdEventDetail, AdGeneration, FailedStage } from "@/types/adEvent";
+import { AdAttempt, AdContent, AdEventDetail, AdEventType, AdGeneration, FailedStage } from "@/types/adEvent";
 
 // 광고 파이프라인 단계. 백엔드에서 생성과 심의는 agent 호출 한 번(GENERATE 시도)이라 한 단계로 묶음
 // rejected: 심의 반려(정상 처리된 판정 결과, 종료). error: 시스템 실패(재시도 가능)
@@ -12,6 +12,11 @@ export type PipelineStep = {
   at: Date | null;
   /** 실패·반려 사유 (error, rejected, 자동 재시도 대기 중인 running일 때) */
   detail: string | null;
+};
+
+export const EVENT_TYPE_LABEL: Record<AdEventType, string> = {
+  DISCOUNT: "할인",
+  NEW: "신규",
 };
 
 const FAILED_STAGE_LABEL: Record<FailedStage, string> = {
@@ -126,6 +131,16 @@ export function getPreviewContent(event: AdEventDetail): AdContent | null {
   if (event.post?.content) return event.post.content;
   const last = getLatestGeneration(event);
   return last?.content ?? last?.draft ?? null;
+}
+
+/** 광고 제목이 아직 없을 때 대신 쓰는 이름 */
+export function getFallbackTitle(productName: string, eventType: AdEventType) {
+  return `${productName} - ${EVENT_TYPE_LABEL[eventType]}`;
+}
+
+/** 광고 제목. 표와 상세 창이 같은 제목을 쓰게 함 */
+export function getAdTitle(event: AdEventDetail) {
+  return getPreviewContent(event)?.title || getFallbackTitle(event.productSnapshot.productNew.name, event.eventType);
 }
 
 /** 수동·복구 재시도 횟수 (상품 변경으로 자동 시작된 시도는 제외) */

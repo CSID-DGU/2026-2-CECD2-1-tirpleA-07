@@ -11,10 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInspector } from "@/contexts/InspectorContext";
 import { useAdEvent } from "@/hooks/use-ad-event";
-import { formatDateTime, getLatestGeneration } from "@/lib/adPipeline";
+import { formatDateTime, getAdTitle, getLatestGeneration } from "@/lib/adPipeline";
 import { resolveApiUrl } from "@/services/api";
 import { AdContent, AdEventDetail, AdGeneration } from "@/types/adEvent";
-import { AdEventTypeBadge, AdProductLabel, AdStatusBadge, EVENT_TYPE_LABEL } from "./AdBadges";
+import { AdEventTypeBadge, AdProductLabel, AdStatusBadge } from "./AdBadges";
 import { AdPipelineTrace } from "./AdPipelineTrace";
 import { AdPriceChange } from "./AdPriceChange";
 
@@ -179,9 +179,7 @@ export default function AdDetail({ eventId }: { eventId: number }) {
       <article>
         <div className="flex flex-col gap-4 px-5 pt-1 pb-6">
           <header className="flex flex-col gap-1">
-            <h2 className="text-2xl font-medium break-keep">
-              {productName} - {EVENT_TYPE_LABEL[event.eventType]}
-            </h2>
+            <h2 className="text-2xl font-medium break-keep">{getAdTitle(event)}</h2>
             <p className="text-sm text-muted-foreground">광고 #{event.eventId}</p>
           </header>
 

@@ -1,12 +1,8 @@
 import { BadgePercent, Sparkles } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { EVENT_TYPE_LABEL } from "@/lib/adPipeline";
 import { AdEventStatus, AdEventType } from "@/types/adEvent";
-
-export const EVENT_TYPE_LABEL: Record<AdEventType, string> = {
-  DISCOUNT: "할인",
-  NEW: "신규",
-};
 
 export function AdEventTypeBadge({ type }: { type: AdEventType }) {
   const Icon = type === "DISCOUNT" ? BadgePercent : Sparkles;
