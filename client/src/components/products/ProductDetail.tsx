@@ -1,17 +1,14 @@
 "use client";
 
-import { Boxes, DollarSign, FileText, LayoutGrid, Pencil, Tag } from "lucide-react";
+import { Pencil } from "lucide-react";
 
-import { ExpandableText } from "@/components/common/ExpandableText";
-import { PropertyRow } from "@/components/common/PropertyRow";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProductEditor } from "@/contexts/ProductEditorContext";
 import { useProduct } from "@/hooks/use-product";
-import { getDisplayDiscountRate } from "@/lib/discount";
-import { CategoryBadge } from "./CategoryBadge";
 import ProductAdHistory from "./ProductAdHistory";
 import { ProductImageViewer } from "./ProductImageViewer";
+import { ProductProperties } from "./ProductProperties";
 
 function ProductDetailSkeleton() {
   return (
@@ -46,9 +43,6 @@ export default function ProductDetail({ id }: { id: number }) {
     );
   }
 
-  const isDiscounted = product.listPrice > product.price;
-  const discountRate = getDisplayDiscountRate(product.listPrice, product.price);
-
   return (
     <div className="relative min-h-0 flex-1">
       <div className="h-full overflow-y-auto">
@@ -60,42 +54,7 @@ export default function ProductDetail({ id }: { id: number }) {
 
           <ProductImageViewer src={product.imageUrl} alt={product.name} />
 
-          <dl>
-            <PropertyRow icon={LayoutGrid} label="카테고리">
-              {/* 긴 카테고리가 라벨을 밀지 않게 너비 제한 */}
-              <dd className="max-w-2/3">
-                <CategoryBadge category={product.category} />
-              </dd>
-            </PropertyRow>
-            <PropertyRow icon={DollarSign} label="정가" className="border-t">
-              <dd className="tabular-nums">{product.listPrice.toLocaleString()} 원</dd>
-            </PropertyRow>
-            <PropertyRow icon={Tag} label="판매가" className="border-t">
-              {isDiscounted && (
-                <dd className="text-event-discount tabular-nums">{discountRate}%↓</dd>
-              )}
-              <dd className="tabular-nums">{product.price.toLocaleString()} 원</dd>
-            </PropertyRow>
-            <PropertyRow icon={Boxes} label="수량" className="border-t">
-              <dd className="tabular-nums">{product.quantity.toLocaleString()}</dd>
-            </PropertyRow>
-            <PropertyRow
-              icon={FileText}
-              label="상품 설명"
-              className="border-t"
-              detail={
-                <dd>
-                  {product.description?.trim() ? (
-                    <div className="border-l pl-3">
-                      <ExpandableText text={product.description} />
-                    </div>
-                  ) : (
-                    <p className="border-l pl-3 text-sm text-muted-foreground">설명이 없습니다</p>
-                  )}
-                </dd>
-              }
-            />
-          </dl>
+          <ProductProperties product={product} />
         </article>
 
         {/* 상품 정보와 광고 기록을 나누는 띠 */}
