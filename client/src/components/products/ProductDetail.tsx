@@ -1,6 +1,8 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { LoaderCircle, Pencil } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,8 +30,30 @@ function ProductDetailSkeleton() {
 }
 
 export default function ProductDetail({ id }: { id: number }) {
-  const { product, error, isLoading } = useProduct(id);
+  const { product, error, isLoading, reload } = useProduct(id);
   const { openEdit } = useProductEditor();
+  const [isOpening, setIsOpening] = useState(false);
+  const isMounted = useRef(false);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
+  // 저장하면 상품 전체를 보내므로, 화면의 옛 값으로 다른 변경을 덮지 않게 최신 값을 받아 편집을 엶
+  const handleEdit = async () => {
+    setIsOpening(true);
+    try {
+      const fresh = await reload();
+      // 조회하는 동안 다른 탭으로 옮겼으면 열지 않음
+      if (isMounted.current) openEdit(fresh);
+    } catch {
+      if (isMounted.current) toast.error("최신 상품 정보를 불러오지 못했습니다");
+    }
+    setIsOpening(false);
+  };
 
   if (!product) {
     if (isLoading) return <ProductDetailSkeleton />;
@@ -68,10 +92,15 @@ export default function ProductDetail({ id }: { id: number }) {
 
       <Button
         className="absolute right-5 bottom-5 shadow-[0_6px_24px_0_rgb(0_0_0/0.4)]"
-        onClick={() => openEdit(product)}
+        disabled={isOpening}
+        onClick={handleEdit}
       >
         상품 정보 수정
-        <Pencil data-icon="inline-end" className="size-3.5" />
+        {isOpening ? (
+          <LoaderCircle data-icon="inline-end" className="size-3.5 animate-spin" />
+        ) : (
+          <Pencil data-icon="inline-end" className="size-3.5" />
+        )}
       </Button>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { LoaderCircle, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,9 @@ import { parseLocalDateTime } from "@/lib/adPipeline";
 import { adService } from "@/services/adService";
 import { ApiError } from "@/services/api";
 import { AdEventDetail } from "@/types/adEvent";
+
+// 대기 시각이 지났는데도 재시도할 수 없는 상태면(서버와의 시계 차이, 조회 실패) 이 간격으로 다시 조회
+const RECHECK_INTERVAL_MS = 5000;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -45,6 +48,20 @@ export function AdRetryButton({ event, onRetried }: { event: AdEventDetail; onRe
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const waitUntil = event.retryable ? null : parseLocalDateTime(event.retryAvailableAt);
+  const waitUntilMs = waitUntil?.getTime() ?? null;
+  const recheck = useEffectEvent(onRetried);
+
+  // 안내한 시각이 되면 다시 조회해 버튼을 켬. 서버 시각이 초 아래로 남을 수 있어 1초 뒤에 조회함
+  useEffect(() => {
+    if (waitUntilMs === null) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const run = () => {
+      recheck();
+      timer = setTimeout(run, RECHECK_INTERVAL_MS);
+    };
+    timer = setTimeout(run, Math.max(waitUntilMs - Date.now(), 0) + 1000);
+    return () => clearTimeout(timer);
+  }, [waitUntilMs]);
 
   const handleClick = async () => {
     setPending(true);

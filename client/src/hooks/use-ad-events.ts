@@ -10,7 +10,7 @@ import { AdEventDetail } from "@/types/adEvent";
 const POLL_INTERVAL_MS = 5000;
 const MAX_EVENTS = 20;
 
-type Result = { key: string; events?: AdEventDetail[]; error?: unknown };
+type Result = { productId: number; events: AdEventDetail[] | null; error: unknown };
 
 async function loadEvents(productId: number) {
   const page = await adService.getEvents({ productId, size: MAX_EVENTS });
@@ -22,36 +22,33 @@ async function loadEvents(productId: number) {
 export function useAdEvents(productId: number) {
   const { productsVersion } = useProductEditor();
   const [tick, setTick] = useState(0);
-  const key = `${productId}:${productsVersion}:${tick}`;
   const [result, setResult] = useState<Result | null>(null);
 
   useEffect(() => {
     let alive = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     loadEvents(productId).then(
-      (events) => {
-        if (!alive) return;
-        setResult({ key, events });
-        if (events.some((e) => e.status === "PENDING")) {
-          timer = setTimeout(() => setTick((t) => t + 1), POLL_INTERVAL_MS);
-        }
-      },
-      (error) => alive && setResult({ key, error })
+      (events) => alive && setResult({ productId, events, error: null }),
+      // 다시 조회하다 실패하면 직전 데이터를 유지
+      (error) =>
+        alive && setResult((prev) => ({ productId, events: prev?.productId === productId ? prev.events : null, error }))
     );
     return () => {
       alive = false;
-      clearTimeout(timer);
     };
-  }, [productId, key]);
+  }, [productId, productsVersion, tick]);
 
-  // 다시 조회하는 동안에는 직전 데이터를 유지 (같은 상품일 때만)
-  const sameProduct = result?.key.startsWith(`${productId}:`) ? result : null;
-  const current = result?.key === key ? result : null;
+  // result는 조회할 때마다 새 객체라, 조회가 끝날 때마다 다음 조회를 예약함 (일시적인 실패 뒤에도 이어짐)
+  useEffect(() => {
+    if (!result?.events?.some((e) => e.status === "PENDING")) return;
+    const timer = setTimeout(() => setTick((t) => t + 1), POLL_INTERVAL_MS);
+    return () => clearTimeout(timer);
+  }, [result]);
 
+  const current = result?.productId === productId ? result : null;
   return {
-    events: sameProduct?.events ?? null,
+    events: current?.events ?? null,
     error: current?.error ?? null,
-    isLoading: !sameProduct,
+    isLoading: !current,
     refetch: () => setTick((t) => t + 1),
   };
 }
