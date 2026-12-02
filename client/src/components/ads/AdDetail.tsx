@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleCheck, CircleDot, Copy, RefreshCw, ShieldAlert, Tag, Zap } from "lucide-react";
+import { CalendarDays, CircleCheck, CircleDot, Copy, ImageIcon, RefreshCw, ShieldAlert, Tag, Zap } from "lucide-react";
 import { toast } from "sonner";
 
 import { ExpandableText } from "@/components/common/ExpandableText";
@@ -166,16 +166,20 @@ function GeneratedContent({ event }: { event: AdEventDetail }) {
 function ProductSnapshot({ product, createdAt }: { product: ProductInfo; createdAt: string }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
-        {product.imageUrl && (
-          // 외부 URL을 그대로 쓰므로 next/image 대신 img 사용
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.imageUrl} alt="" className="size-10 shrink-0 rounded-md bg-muted object-cover" />
-        )}
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           {/* 상품명 아래에 두면 표의 상품 번호처럼 보여서 위에 둠 */}
           <p className="text-[13px] leading-5 text-muted-foreground tabular-nums">{formatDateTime(createdAt)}</p>
           <p className="text-sm font-medium break-keep wrap-anywhere">{product.name}</p>
+        </div>
+        <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
+          {product.imageUrl ? (
+            // 외부 URL을 그대로 쓰므로 next/image 대신 img 사용
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={product.imageUrl} alt="" className="size-full object-cover" />
+          ) : (
+            <ImageIcon className="size-4" />
+          )}
         </div>
       </div>
       <ProductProperties product={product} />
