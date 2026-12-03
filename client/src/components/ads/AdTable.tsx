@@ -1,138 +1,166 @@
-﻿﻿"use client";
+"use client";
 
-import React, { useState, useRef } from "react";
-import { Search, X } from "lucide-react";
-import { Ad } from "@/types/ad";
-import { PageHeader } from "../common/PageHeader";
-import Pagination from "../common/Pagination";
-import { AdTableRow } from "./AdTableRow";
+import { useEffect, useRef } from "react";
+import { ListFilter } from "lucide-react";
+
+import { PagePagination } from "@/components/common/PagePagination";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LABELS } from "@/constants/labels";
+import { AdEventSort } from "@/services/adService";
+import { AdEventStatus, AdEventSummary } from "@/types/adEvent";
+import { AdStatusLabel } from "./AdBadges";
+import { AdTableRow } from "./AdTableRow";
 
-const COLUMNS: { label: string; width?: number; center?: boolean }[] = [
-  { label: "광고 ID",  width: 80 },
-  { label: "발행일",   width: 100 },
-  { label: "광고 내용" },
-  { label: "광고 유형", width: 100, center: true },
+export type StatusFilter = AdEventStatus | "ALL";
+
+const STATUS_FILTERS: { value: StatusFilter; empty: string }[] = [
+  { value: "ALL", empty: "광고가 없습니다" },
+  { value: "PENDING", empty: "진행 중인 광고가 없습니다" },
+  { value: "PUBLISHED", empty: "완료된 광고가 없습니다" },
+  { value: "FAILED", empty: "실패한 광고가 없습니다" },
+  { value: "REJECTED", empty: "반려된 광고가 없습니다" },
+];
+
+const SORT_OPTIONS: { value: AdEventSort; label: string }[] = [
+  { value: "CREATED_AT_DESC", label: "최신순" },
+  { value: "CREATED_AT_ASC", label: "오래된순" },
+];
+
+const COLUMNS: { label: string; subLabel?: string; className?: string }[] = [
+  { label: "광고 제목" }, // 썸네일 + 광고 제목 + #ID
+  { label: "상품 명", className: "w-44" },
+  { label: "종류", className: "w-22" },
+  { label: "상태", className: "w-21" },
+  // 셀처럼 두 줄로 표시
+  { label: "시작 시각", subLabel: "마지막 업데이트", className: "w-28 text-right" },
 ];
 
 interface AdTableProps {
-  ads: Ad[];
-  selectedId: number | null;
-  onSelect: (id: number) => void;
+  events: AdEventSummary[];
+  onSelect: (event: AdEventSummary) => void;
+  status: StatusFilter;
+  onStatusChange: (status: StatusFilter) => void;
+  sort: AdEventSort;
+  onSortChange: (sort: AdEventSort) => void;
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  onProductIdSearch: (productId: string) => void;
-  isLoading?: boolean;
-  error?: string | null;
+  isLoading: boolean;
+  hasError: boolean;
 }
 
 export default function AdTable({
-  ads,
-  selectedId,
+  events,
   onSelect,
+  status,
+  onStatusChange,
+  sort,
+  onSortChange,
   currentPage,
   totalPages,
   onPageChange,
-  onProductIdSearch,
-  isLoading = false,
-  error = null,
+  isLoading,
+  hasError,
 }: AdTableProps) {
-  const [localProductId, setLocalProductId] = useState("");
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setLocalProductId(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      onProductIdSearch(value);
-    }, 300);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      onProductIdSearch(localProductId);
-    }
-  };
-
-  const handleClear = () => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    setLocalProductId("");
-    onProductIdSearch("");
-  };
+  // 페이지·정렬·상태가 바뀌면 테이블 스크롤을 맨 위로 (스크롤 컨테이너는 table의 부모 div)
+  useEffect(() => {
+    tableRef.current?.parentElement?.scrollTo({ top: 0 });
+  }, [currentPage, sort, status]);
 
   return (
-    <section className="flex flex-col gap-4 p-6 h-full overflow-hidden">
-      <PageHeader title={LABELS.ads.nav} actions={[]} />
+    <section className="flex h-full flex-col gap-3 px-7 pt-9 pb-7">
+      <header className="flex items-center gap-3">
+        <h1 className="flex-1 truncate text-[28px] font-medium">{LABELS.ads.nav}</h1>
+      </header>
 
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground/48" />
-        <input
-          type="text"
-          placeholder="상품 ID로 검색"
-          value={localProductId}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          className="w-full h-10 pl-11 pr-9 border border-border rounded-xl outline-none focus:ring-2 focus:ring-primary/48 transition-all text-foreground placeholder:text-foreground/48 font-normal"
-        />
-        {localProductId && (
-          <button
-            type="button"
-            onClick={handleClear}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/48 hover:text-foreground transition-colors"
+      {/* 탭이 내 상품의 검색창보다 2px 높아, 화면을 오갈 때 정렬 버튼이 움직이지 않게 위쪽에 맞춤 */}
+      <div className="flex items-start gap-3">
+        {/* 상세 패널의 탭 목록과 같은 모양 (테두리만큼 높이 34px, 모서리 11px) */}
+        <Tabs value={status} onValueChange={(value) => onStatusChange(value as StatusFilter)} className="min-w-0 flex-1">
+          <TabsList
+            aria-label="광고 상태"
+            className="no-scrollbar w-fit max-w-full justify-start overflow-x-auto rounded-[11px] border group-data-horizontal/tabs:h-[34px]"
           >
-            <X className="w-4 h-4" />
-          </button>
-        )}
-      </div>
-
-      <div className={`flex-1 overflow-auto transition-opacity ${isLoading ? "opacity-50 pointer-events-none" : ""}`}>
-        <table className="w-full text-left table-fixed border-separate [border-spacing:0] min-w-[380px]">
-          <colgroup>
-            {COLUMNS.map(({ label, width }) => (
-              <col key={label} style={width ? { width } : undefined} />
+            {STATUS_FILTERS.map(({ value }) => (
+              <TabsTrigger key={value} value={value}>
+                {value === "ALL" ? "전체" : <AdStatusLabel status={value} />}
+              </TabsTrigger>
             ))}
-          </colgroup>
-          <thead className="sticky top-0 z-10 relative before:absolute before:inset-0 before:bg-surface before:-z-10 before:rounded-b-xl">
-            <tr className="rounded-xl">
-              {COLUMNS.map(({ label, center }) => (
-                <th
-                  key={label}
-                  className={`px-4 h-10 text-sm font-light text-foreground uppercase tracking-wider bg-info first:rounded-l-xl last:rounded-r-xl ${center ? "text-center" : ""}`}
-                >
+          </TabsList>
+        </Tabs>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" aria-label="정렬">
+              <ListFilter />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-36">
+            <DropdownMenuLabel>정렬</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={sort} onValueChange={(value) => onSortChange(value as AdEventSort)}>
+              {SORT_OPTIONS.map(({ value, label }) => (
+                <DropdownMenuRadioItem key={value} value={value}>
                   {label}
-                </th>
+                </DropdownMenuRadioItem>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {ads.length === 0 && !isLoading ? (
-              <tr>
-                <td colSpan={COLUMNS.length} className={`py-20 text-center text-sm font-medium ${error ? "text-warn" : "text-foreground/48"}`}>
-                  {error ?? "광고 이력이 없습니다"}
-                </td>
-              </tr>
-            ) : (
-              ads.map((ad) => (
-                <AdTableRow
-                  key={ad.id}
-                  ad={ad}
-                  isSelected={selectedId === ad.id}
-                  onSelect={onSelect}
-                />
-              ))
-            )}
-          </tbody>
-        </table>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={onPageChange}
-      />
+      {/* 테이블 영역만 스크롤. 고정 너비 열 합계(460px) + 광고 제목 최소 184px라 좁으면 가로 스크롤.
+          영역 맨 아래 선은 after로 고정하고 table의 -mb-px로 1px 겹쳐, 끝까지 스크롤해도 마지막 행의 선과 두 줄이 되지 않음 */}
+      <Table
+        ref={tableRef}
+        aria-busy={isLoading}
+        containerClassName="flex min-h-0 flex-1 flex-col overflow-auto after:sticky after:bottom-0 after:left-0 after:mt-auto after:h-px after:shrink-0 after:bg-border dark:after:bg-[color-mix(in_srgb,var(--background),white_10%)]"
+        className={`min-w-161 -mb-px shrink-0 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
+      >
+        {/* 스크롤해도 머리글 고정. border-collapse에서 sticky 행의 border가 따라오지 않아 그림자로 구분선 표시.
+            Safari는 thead의 그림자를 그리지 않으므로 th에 지정 */}
+        <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_-1px_0_var(--color-border)] [&_tr]:border-b-0">
+          <TableRow className="hover:bg-transparent">
+            {COLUMNS.map(({ label, subLabel, className }) => (
+              <TableHead key={label} className={className}>
+                {label}
+                {subLabel && <div className="text-xs font-normal text-muted-foreground">{subLabel}</div>}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        {/* Safari는 행 선을 겹쳐 그려 다크의 반투명 테두리가 더 밝아지므로, 같은 밝기의 불투명한 색으로 지정.
+            마지막 행에도 선을 넣음 (빈 목록 안내는 제외) */}
+        <TableBody
+          className={`dark:[&_tr]:border-[color-mix(in_srgb,var(--background),white_10%)] ${events.length > 0 ? "[&_tr:last-child]:border-b" : ""}`}
+        >
+          {events.length === 0 && !isLoading ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell
+                colSpan={COLUMNS.length}
+                className={`h-40 text-center ${hasError ? "text-destructive" : "text-muted-foreground"}`}
+              >
+                {hasError ? "광고 목록을 불러오지 못했습니다" : STATUS_FILTERS.find((f) => f.value === status)?.empty}
+              </TableCell>
+            </TableRow>
+          ) : (
+            events.map((event) => <AdTableRow key={event.eventId} event={event} onSelect={onSelect} />)
+          )}
+        </TableBody>
+      </Table>
+
+      <PagePagination currentPage={currentPage} totalPages={totalPages} onPageChange={onPageChange} />
     </section>
   );
 }

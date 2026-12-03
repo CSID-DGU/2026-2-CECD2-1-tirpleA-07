@@ -1,35 +1,56 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { Product } from "@/types/product";
-import { SortType } from "@/services/productService";
-import { Button } from "../common/Button";
-import { PageHeader } from "../common/PageHeader";
-import Pagination from "../common/Pagination";
-import { Select } from "../common/Select";
-import { ProductTableRow } from "./ProductTableRow";
-import { Plus, Search, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ListFilter, Plus, Search, X } from "lucide-react";
+
+import { PagePagination } from "@/components/common/PagePagination";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { LABELS } from "@/constants/labels";
+import { SortType } from "@/services/productService";
+import { Product } from "@/types/product";
+import { ProductTableRow } from "./ProductTableRow";
+
 const SORT_OPTIONS: { value: SortType; label: string }[] = [
   { value: "CREATED_AT_DESC", label: "최근 등록 순" },
-  { value: "PRICE_ASC",       label: "가격 낮은 순" },
-  { value: "PRICE_DESC",      label: "가격 높은 순" },
-  { value: "NAME_ASC",        label: "가나다 순" },
-  { value: "QUANTITY_DESC",   label: "수량 많은 순" },
+  { value: "PRICE_ASC", label: "가격 낮은 순" },
+  { value: "PRICE_DESC", label: "가격 높은 순" },
+  { value: "NAME_ASC", label: "가나다 순" },
+  { value: "QUANTITY_DESC", label: "수량 많은 순" },
 ];
 
-const COLUMNS: { label: string; width?: number; right?: boolean }[] = [
-  { label: "상품 ID", width: 80 },
-  { label: "상품 명" },
-  { label: "카테고리", width: 100 },
-  { label: "정가",    width: 100, right: true },
-  { label: "판매가",  width: 100, right: true },
-  { label: "수량",    width: 100, right: true },
+const COLUMNS: { label: string; className?: string }[] = [
+  { label: "상품 명", className: "@2xl:w-50" }, // 썸네일 + 상품명 + #ID
+  // 표가 좁으면(672px 미만) 숨기고, 넓으면 남는 너비를 모두 차지함
+  { label: "상품 설명", className: "hidden @2xl:table-cell" },
+  { label: "카테고리", className: "w-24" },
+  { label: "가격", className: "w-28 text-right" },
+  { label: "수량", className: "w-20 text-right" },
 ];
 
 interface ProductTableProps {
   products: Product[];
-  selectedId: number | null;
   onSelect: (id: number) => void;
   onAddNew: () => void;
   currentPage: number;
@@ -45,7 +66,6 @@ interface ProductTableProps {
 
 export default function ProductTable({
   products,
-  selectedId,
   onSelect,
   onAddNew,
   currentPage,
@@ -61,6 +81,12 @@ export default function ProductTable({
   const [localSearchTerm, setLocalSearchTerm] = useState(searchTerm);
   const [isComposing, setIsComposing] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+
+  // 페이지·정렬·검색어가 바뀌면 테이블 스크롤을 맨 위로 (스크롤 컨테이너는 table의 부모 div)
+  useEffect(() => {
+    tableRef.current?.parentElement?.scrollTo({ top: 0 });
+  }, [currentPage, sortType, searchTerm]);
 
   useEffect(() => {
     return () => {
@@ -86,99 +112,127 @@ export default function ProductTable({
     }
   };
 
-  const handleCompositionStart = () => setIsComposing(true);
-
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
     setIsComposing(false);
     scheduleSearch(e.currentTarget.value);
   };
 
+  const handleClear = () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setLocalSearchTerm("");
+    onSearch("");
+  };
+
   return (
-    <section className="flex flex-col gap-4 p-6 h-full overflow-hidden">
-      <PageHeader
-        title={LABELS.products.nav}
-        actions={[<Button onClick={onAddNew}><Plus size={16} />상품 추가</Button>]}
-      />
+    <section className="flex h-full flex-col gap-3 px-7 pt-9 pb-7">
+      <header className="flex items-center gap-3">
+        <h1 className="flex-1 truncate text-[28px] font-medium">{LABELS.products.nav}</h1>
 
-      
+        <Button onClick={onAddNew}>
+          <Plus data-icon="inline-start" />
+          새 상품 추가
+        </Button>
+      </header>
 
-      {/* ... 정렬 방식 선택 드롭다운 메뉴 ... */}
-      <div className="flex items-center gap-2">
-        <Select
-          value={sortType}
-          options={SORT_OPTIONS}
-          onChange={onSortChange}
-        />
+      <div className="flex items-center gap-3">
+        <InputGroup variant="filled">
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="search"
+            placeholder="검색어를 입력해주세요"
+            aria-label="상품 검색"
+            value={localSearchTerm}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={handleCompositionEnd}
+          />
+          {localSearchTerm && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton size="icon-xs" aria-label="검색어 지우기" onClick={handleClear}>
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
 
-        <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground/48" />
-            <input
-              type="search"
-              placeholder="검색어를 입력해 주세요"
-              value={localSearchTerm}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              onCompositionStart={handleCompositionStart}
-              onCompositionEnd={handleCompositionEnd}
-              className="w-full h-10 pl-11 pr-9 border border-border rounded-xl outline-none focus:ring-2 focus:ring-primary/48 transition-all text-foreground placeholder:text-foreground/48 font-normal"
-            />
-            {localSearchTerm && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (debounceRef.current) clearTimeout(debounceRef.current);
-                  setLocalSearchTerm("");
-                  onSearch("");
-                }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/48 hover:text-foreground transition-colors"
-              >
-                <X className="w-5 h-5 text-foreground/48" />
-              </button>
-            )}
-        </div>
-      </div>
-
-      <div className={`flex-1 overflow-auto transition-opacity ${isLoading ? "opacity-50 pointer-events-none" : ""}`}>
-        <table className="w-full text-left table-fixed border-separate [border-spacing:0] min-w-[580px]">
-          <colgroup>
-            {COLUMNS.map(({ label, width }) => (
-              <col key={label} style={width ? { width } : undefined} />
-            ))}
-          </colgroup>
-          <thead className="sticky top-0 z-10 relative before:absolute before:inset-0 before:bg-surface before:-z-10 before:rounded-b-xl">
-            <tr className="rounded-xl">
-              {COLUMNS.map(({ label, right }) => (
-                <th
-                  key={label}
-                  className={`px-4 h-10 text-sm font-light text-foreground uppercase tracking-wider bg-info first:rounded-l-xl last:rounded-r-xl ${right ? "text-right" : ""}`}
-                >
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" aria-label="정렬">
+              <ListFilter />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-36">
+            <DropdownMenuLabel>정렬</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={sortType}
+              onValueChange={(value) => onSortChange(value as SortType)}
+            >
+              {SORT_OPTIONS.map(({ value, label }) => (
+                <DropdownMenuRadioItem key={value} value={value}>
                   {label}
-                </th>
+                </DropdownMenuRadioItem>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {products.length === 0 && !isLoading ? (
-              <tr>
-                <td colSpan={COLUMNS.length} className={`py-20 text-center text-sm font-medium ${error ? "text-warn" : "text-foreground/48"}`}>
-                  {error ?? "상품이 없습니다"}
-                </td>
-              </tr>
-            ) : (
-              products.map((product) => (
-                <ProductTableRow
-                  key={product.id}
-                  product={product}
-                  isSelected={selectedId === product.id}
-                  onSelect={onSelect}
-                />
-              ))
-            )}
-          </tbody>
-        </table>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      <Pagination
+      {/* 테이블 영역만 스크롤. 고정 너비 열 합계(288px) + 상품 명 최소 192px라 좁으면 가로 스크롤.
+          영역 맨 아래 선은 after로 고정하고 table의 -mb-px로 1px 겹쳐, 끝까지 스크롤해도 마지막 행의 선과 두 줄이 되지 않음 */}
+      <Table
+        ref={tableRef}
+        aria-busy={isLoading}
+        containerClassName="@container flex min-h-0 flex-1 flex-col overflow-auto after:sticky after:bottom-0 after:left-0 after:mt-auto after:h-px after:shrink-0 after:bg-border dark:after:bg-[color-mix(in_srgb,var(--background),white_10%)]"
+        className={`min-w-120 -mb-px shrink-0 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
+      >
+        {/* 스크롤해도 머리글 고정. border-collapse에서 sticky 행의 border가 따라오지 않아 그림자로 구분선 표시.
+            Safari는 thead의 그림자를 그리지 않으므로 th에 지정 */}
+        <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_-1px_0_var(--color-border)] [&_tr]:border-b-0">
+          <TableRow className="hover:bg-transparent">
+            {COLUMNS.map(({ label, className }) => (
+              <TableHead key={label} className={className}>
+                {label}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        {/* Safari는 행 선을 겹쳐 그려 다크의 반투명 테두리가 더 밝아지므로, 같은 밝기의 불투명한 색으로 지정.
+            마지막 행에도 선을 넣음 (빈 목록 안내는 제외) */}
+        <TableBody
+          className={`dark:[&_tr]:border-[color-mix(in_srgb,var(--background),white_10%)] ${products.length > 0 ? "[&_tr:last-child]:border-b" : ""}`}
+        >
+          {products.length === 0 && !isLoading ? (
+            <TableRow className="hover:bg-transparent">
+              {/* 상품 설명 열이 숨겨지면 colSpan도 하나 줄여야 머리글 너비가 틀어지지 않아, 둘 중 하나만 표시 */}
+              {[
+                { colSpan: COLUMNS.length - 1, className: "@2xl:hidden" },
+                { colSpan: COLUMNS.length, className: "hidden @2xl:table-cell" },
+              ].map(({ colSpan, className }) => (
+                <TableCell
+                  key={colSpan}
+                  colSpan={colSpan}
+                  className={`h-40 text-center ${error ? "text-destructive" : "text-muted-foreground"} ${className}`}
+                >
+                  {error ?? "상품이 없습니다"}
+                </TableCell>
+              ))}
+            </TableRow>
+          ) : (
+            products.map((product) => (
+              <ProductTableRow
+                key={product.id}
+                product={product}
+                onSelect={onSelect}
+              />
+            ))
+          )}
+        </TableBody>
+      </Table>
+
+      <PagePagination
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={onPageChange}

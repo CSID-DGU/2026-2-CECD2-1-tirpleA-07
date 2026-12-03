@@ -5,9 +5,11 @@ import ProductTable from "@/components/products/ProductTable";
 import { Product } from "@/types/product";
 import { SortType, productService } from "@/services/productService";
 import { useInspector } from "@/contexts/InspectorContext";
+import { useProductEditor } from "@/contexts/ProductEditorContext";
 
 export default function ProductDashboardClient() {
-  const { open, state, registerOnSaved } = useInspector();
+  const { open } = useInspector();
+  const { openCreate, productsVersion } = useProductEditor();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [totalPages, setTotalPages] = useState(0);
@@ -20,8 +22,6 @@ export default function ProductDashboardClient() {
   const searchTermRef = useRef("");
   const currentPageRef = useRef(0);
   const sortTypeRef = useRef<SortType>("CREATED_AT_DESC");
-
-  const selectedProductId = state?.type === "product-edit" ? state.product.id : null;
 
   const fetchProducts = useCallback(async (search: string, page: number, sort: SortType) => {
     setIsLoading(true);
@@ -40,13 +40,10 @@ export default function ProductDashboardClient() {
     }
   }, []);
 
+  // 처음 진입 시, 그리고 상품이 추가·수정·삭제될 때(productsVersion) 현재 조건으로 다시 조회
   useEffect(() => {
-    fetchProducts("", 0, "CREATED_AT_DESC");
-  }, [fetchProducts]);
-
-  useEffect(() => {
-    registerOnSaved(() => fetchProducts(searchTermRef.current, currentPageRef.current, sortTypeRef.current));
-  }, [registerOnSaved, fetchProducts]);
+    fetchProducts(searchTermRef.current, currentPageRef.current, sortTypeRef.current);
+  }, [fetchProducts, productsVersion]);
 
   const handleSearch = useCallback((term: string) => {
     searchTermRef.current = term;
@@ -71,21 +68,15 @@ export default function ProductDashboardClient() {
   }, [fetchProducts, searchTerm]);
 
   const handleSelectProduct = useCallback((id: number) => {
-    const product = products.find((p) => p.id === id);
-    if (product) open({ type: "product-edit", product });
-  }, [products, open]);
-
-  const handleAddNewProduct = useCallback(() => {
-    open({ type: "product-new" });
+    open({ type: "product", id });
   }, [open]);
 
   return (
     <div className="h-full">
       <ProductTable
         products={products}
-        selectedId={selectedProductId}
         onSelect={handleSelectProduct}
-        onAddNew={handleAddNewProduct}
+        onAddNew={openCreate}
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={handlePageChange}

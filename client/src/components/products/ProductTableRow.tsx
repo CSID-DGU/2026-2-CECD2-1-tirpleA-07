@@ -1,27 +1,64 @@
-import React from "react";
+import { ImageIcon } from "lucide-react";
+
+import { TableCell, TableRow } from "@/components/ui/table";
 import { Product } from "@/types/product";
-import { TableCell } from "@/components/common/TableCell";
+import { CategoryBadge } from "./CategoryBadge";
 
 interface ProductTableRowProps {
   product: Product;
-  isSelected: boolean;
   onSelect: (id: number) => void;
 }
 
-export function ProductTableRow({ product, isSelected, onSelect }: ProductTableRowProps) {
+export function ProductTableRow({ product, onSelect }: ProductTableRowProps) {
+  const isDiscounted = product.listPrice > product.price;
+
   return (
-    <tr
+    <TableRow
+      tabIndex={0}
       onClick={() => onSelect(product.id)}
-      className={`cursor-pointer transition-all h-11 ${
-        isSelected ? "bg-primary/16 [&_td]:text-primary [&_td]:font-medium" : "hover:bg-info row-divider"
-      }`}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(product.id);
+        }
+      }}
+      className="cursor-pointer outline-none focus-visible:bg-muted/50"
     >
-      <TableCell>{product.id}</TableCell>
-      <TableCell>{product.name}</TableCell>
-      <TableCell>{product.category}</TableCell>
-      <TableCell className="text-right">{product.listPrice.toLocaleString()}</TableCell>
-      <TableCell className="text-right">{product.price.toLocaleString()}</TableCell>
-      <TableCell className="text-right">{product.quantity.toLocaleString()}</TableCell>
-    </tr>
+      <TableCell className="py-1.5">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
+            {product.imageUrl ? (
+              // 외부 URL을 그대로 쓰므로 next/image 대신 img 사용
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={product.imageUrl} alt="" className="size-full object-cover" />
+            ) : (
+              <ImageIcon className="size-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="truncate" title={product.name}>
+              {product.name}
+            </div>
+            <div className="text-xs text-muted-foreground tabular-nums">#{product.id}</div>
+          </div>
+        </div>
+      </TableCell>
+      <TableCell className="hidden text-muted-foreground @2xl:table-cell">
+        {/* 줄바꿈은 공백으로 이어져 한 줄로 표시됨 */}
+        <div className="truncate">{product.description?.trim() || "-"}</div>
+      </TableCell>
+      <TableCell>
+        <CategoryBadge category={product.category} />
+      </TableCell>
+      <TableCell className="py-1.5 text-right tabular-nums">
+        {isDiscounted && (
+          <div className="text-xs text-muted-foreground line-through">
+            {product.listPrice.toLocaleString()}
+          </div>
+        )}
+        <div>{product.price.toLocaleString()}</div>
+      </TableCell>
+      <TableCell className="text-right tabular-nums">{product.quantity.toLocaleString()}</TableCell>
+    </TableRow>
   );
 }
