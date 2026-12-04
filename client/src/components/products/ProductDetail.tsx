@@ -69,7 +69,9 @@ export default function ProductDetail({ id }: { id: number }) {
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div className="h-full scroll-pt-14 overflow-y-auto">
+      {/* isolate: 안쪽의 z-index(고정 섹션 제목 등)를 이 스크롤 영역 안에 가둠.
+          없으면 섹션 제목이 바깥의 플로팅 버튼과 Safari의 스크롤바 위에 그려짐 */}
+      <div className="isolate h-full scroll-pt-14 overflow-y-auto">
         <article className="flex flex-col gap-4 px-5 pt-1 pb-6">
           <header className="flex flex-col gap-1">
             <h2 className="text-2xl font-medium break-keep">{product.name}</h2>
