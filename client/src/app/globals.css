@@ -172,6 +172,16 @@
   background: var(--muted-foreground);
 }
 
+/* 스크롤은 되지만 스크롤바는 그리지 않음 (탭 목록 등).
+   위의 * 규칙이 레이어 밖에 있어 @utility로 만들면 지므로 같은 레벨에 둠 */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 input[type="search"]::-webkit-search-cancel-button {
   display: none;
 }
