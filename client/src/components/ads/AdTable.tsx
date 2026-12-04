@@ -129,8 +129,9 @@ export default function AdTable({
         className={`min-w-161 -mb-px shrink-0 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
       >
         {/* 스크롤해도 머리글 고정. border-collapse에서 sticky 행의 border가 따라오지 않아 그림자로 구분선 표시.
-            Safari는 thead의 그림자를 그리지 않으므로 th에 지정 */}
-        <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_-1px_0_var(--color-border)] [&_tr]:border-b-0">
+            Safari는 thead의 그림자를 그리지 않으므로 th에 지정.
+            Safari에서 머리글 위에 1px 미만의 틈이 생겨 뒤의 행이 비치므로, 위로 1px 배경색 그림자를 더해 덮음 */}
+        <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_-1px_0_var(--color-border),0_-1px_0_var(--color-background)] [&_tr]:border-b-0">
           <TableRow className="hover:bg-transparent">
             {COLUMNS.map(({ label, subLabel, className }) => (
               <TableHead key={label} className={className}>
