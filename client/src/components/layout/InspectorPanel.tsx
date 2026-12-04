@@ -1,31 +1,20 @@
 ﻿"use client";
 
-import AdDetail from "@/components/ads/AdDetail";
-import ProductDetail from "@/components/products/ProductDetail";
-import { tabKey, useInspector } from "@/contexts/InspectorContext";
+import InspectorDetail from "@/components/layout/InspectorDetail";
+import { useInspector } from "@/contexts/InspectorContext";
 
+/** 넓은 화면의 오른쪽 상세 패널. 선택된 탭이 없으면(탭은 남아 있을 수 있음) 빈 상태를 보여 줌 */
 export default function InspectorPanel() {
   const { activeTab } = useInspector();
 
   return (
-    <div
-      className={`min-w-88 h-full flex flex-col lg:w-100 lg:shrink-0 lg:border-l ${
-        activeTab ? "flex-1 lg:flex-none" : "hidden lg:flex"
-      }`}
-    >
-      {!activeTab ? (
+    <div className="flex h-full w-100 shrink-0 flex-col border-l">
+      {activeTab ? (
+        <InspectorDetail tab={activeTab} />
+      ) : (
         <div className="flex h-full items-center justify-center">
           <p className="text-sm text-muted-foreground">선택된 항목이 없습니다</p>
         </div>
-      ) : (
-        <>
-          {/* key: 탭을 바꾸면 스크롤 위치·확대 상태 등을 새로 시작 */}
-          {activeTab.type === "product" ? (
-            <ProductDetail key={tabKey(activeTab)} id={activeTab.id} />
-          ) : (
-            <AdDetail key={tabKey(activeTab)} eventId={activeTab.id} />
-          )}
-        </>
       )}
     </div>
   );
