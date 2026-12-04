@@ -85,12 +85,39 @@ async def judge_candidates(original: bytes, candidates: list[tuple[str, bytes]])
         JUDGE_TIMEOUT_SECONDS,
     )
 
+SWITCH_MARGIN = 2    # 1순위보다 이만큼 높을 때만 다른 후보로 교체 (Judge 1회 호출의 흔들림 흡수)
+FLAG_PENALTY = 4     # 새 글자/얼굴이 보이면 감점
+
+def _total(score: dict) -> int:
+    total = score["landmark_fidelity"] * 2 + score["ad_appeal"] + score["naturalness"]
+    total -= FLAG_PENALTY * (score["new_text"] + score["has_face"])
+    return total
 
 async def pick_best(original: bytes, candidates: list[tuple[str, bytes]]) -> tuple[str, bytes, dict]:
     if len(candidates) == 1:
         model, data = candidates[0]
         return model, data, {}
-    scores = await judge_candidates(original, candidates)
-    # TODO(3단계): 점수 규칙으로 선택, 전부 None이면 candidates[0] 폴백
-    model, data = candidates[0]
-    return model, data, {}
+
+    try:
+        scores = await judge_candidates(original, candidates)
+    except Exception as e:      # TimeoutError 포함
+        logger.warning("이미지 Judge 실패, 우선순위 1순위 사용: %s: %s", type(e).__name__, e)
+        model, data = candidates[0]
+        return model, data, {}
+
+    scored = [(i, _total(s)) for i, s in enumerate(scores) if s is not None]
+    if not scored:
+        logger.warning("이미지 Judge 결과 전부 없음, 우선순위 1순위 사용")
+        model, data = candidates[0]
+        return model, data, {}
+
+    baseline = scored[0]                                   # 점수 있는 후보 중 우선순위가 가장 높은 것
+    best = max(scored, key=lambda t: (t[1], -t[0]))        # 동점이면 우선순위가 높은 쪽
+    chosen = best if best[1] - baseline[1] >= SWITCH_MARGIN else baseline
+
+    model, data = candidates[chosen[0]]
+    info = {
+        "selected": model,
+        "scores": {candidates[i][0]: {**scores[i], "total": t} for i, t in scored},
+    }
+    return model, data, info
