@@ -1,4 +1,5 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
+// 없으면 빈 문자열이라 /api/... 상대 경로로 요청해 next.config.ts의 프록시를 탐
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
 
 /** 서버가 준 상대 경로(예: 생성 이미지 /api/v1/ad-images/…)에 API 서버 주소를 붙임. 절대 URL은 그대로 */
 export function resolveApiUrl(url: string | null | undefined) {
