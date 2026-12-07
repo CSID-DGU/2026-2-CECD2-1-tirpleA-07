@@ -41,13 +41,12 @@ export default function InspectorTabs() {
   }, [activeKey, tabs.length]);
 
   return (
-    <Tabs value={activeKey ?? ""} onValueChange={setActive} className="shrink-0 px-5 py-4">
-      {/* 테두리(위아래 1px씩)만큼 높이를 32 → 34px로 늘려 안쪽 탭 높이를 유지.
-          원본 높이가 group-data-horizontal/tabs 조건으로 걸려 있어 같은 조건으로 덮어씀.
-          모서리는 11px (단계 값 lg 10px보다 테두리만큼 살짝 크게) */}
+    // 상단바의 오른쪽 칸을 사이드바와 같은 바탕으로 꽉 채움(테두리·모서리 없음). 사이드바와 탭바를 같은 색의 틀로 둠. 활성 탭은 흰 알약으로 떠 보임.
+    // 안쪽 여백 6px로 탭 높이를 30px로 둠. 원본 높이가 group-data-horizontal/tabs 조건으로 걸려 있어 같은 조건으로 덮어씀
+    <Tabs value={activeKey ?? ""} onValueChange={setActive} className="h-full">
       <TabsList
         ref={listRef}
-        className="no-scrollbar w-full justify-start overflow-x-auto rounded-[11px] border group-data-horizontal/tabs:h-[34px]"
+        className="no-scrollbar w-full justify-start overflow-x-auto rounded-none bg-sidebar p-1.5 group-data-horizontal/tabs:h-full"
       >
         {tabs.map((tab) => {
           const key = tabKey(tab);

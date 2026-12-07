@@ -1,7 +1,6 @@
 ﻿"use client";
 
 import AdDetail from "@/components/ads/AdDetail";
-import InspectorTabs from "@/components/layout/InspectorTabs";
 import ProductDetail from "@/components/products/ProductDetail";
 import { tabKey, useInspector } from "@/contexts/InspectorContext";
 
@@ -20,7 +19,6 @@ export default function InspectorPanel() {
         </div>
       ) : (
         <>
-          <InspectorTabs />
           {/* key: 탭을 바꾸면 스크롤 위치·확대 상태 등을 새로 시작 */}
           {activeTab.type === "product" ? (
             <ProductDetail key={tabKey(activeTab)} id={activeTab.id} />

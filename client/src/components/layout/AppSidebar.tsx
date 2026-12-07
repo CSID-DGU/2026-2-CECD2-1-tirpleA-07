@@ -16,7 +16,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { AGENCY_NAME, LABELS } from "@/constants/labels";
 
@@ -46,7 +45,6 @@ export default function AppSidebar() {
             <br />
             <span className="font-bold">광고 자동화</span> 시스템
           </p>
-          <SidebarTrigger />
         </div>
       </SidebarHeader>
 

@@ -124,9 +124,10 @@ export default function ProductTable({
   };
 
   return (
-    <section className="flex h-full flex-col gap-3 px-7 pt-9 pb-7">
+    // 위쪽 여백 없음: 상단바 왼쪽에 선이 없어, 사이드바 버튼과 제목이 하나의 머리 영역으로 이어져 보임
+    <section className="flex h-full flex-col gap-3 px-5 pb-5">
       <header className="flex items-center gap-3">
-        <h1 className="flex-1 truncate text-[28px] font-medium">{LABELS.products.nav}</h1>
+        <h1 className="flex-1 truncate text-2xl font-medium">{LABELS.products.nav}</h1>
 
         <Button onClick={onAddNew}>
           <Plus data-icon="inline-start" />
