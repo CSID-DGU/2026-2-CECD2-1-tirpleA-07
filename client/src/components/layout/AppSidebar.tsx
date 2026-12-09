@@ -71,8 +71,9 @@ export default function AppSidebar() {
         ))}
       </SidebarContent>
 
+      {/* 위 선 + 여백 8 + 32px 줄 + 여백 8 = 49px. 목록 푸터와 높이를 맞춤 */}
       <SidebarFooter className="border-t">
-        <div className="flex items-center gap-2 p-2">
+        <div className="flex h-8 items-center gap-2 px-2">
           <span className="flex-1 truncate font-medium">{AGENCY_NAME}</span>
           {/* TODO: 알림 기능 연결 */}
           <Button variant="ghost" size="icon-sm" aria-label="알림">

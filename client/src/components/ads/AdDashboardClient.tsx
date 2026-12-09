@@ -13,7 +13,7 @@ export default function AdDashboardClient() {
   const [sort, setSort] = useState<AdEventSort>("CREATED_AT_DESC");
   const [page, setPage] = useState(0);
 
-  const { events, totalPages, isLoading, error } = useAdEventList({
+  const { events, totalPages, totalElements, isLoading, error } = useAdEventList({
     status: status === "ALL" ? undefined : status,
     sort,
     page,
@@ -39,6 +39,7 @@ export default function AdDashboardClient() {
         }}
         currentPage={page}
         totalPages={totalPages}
+        totalElements={totalElements}
         onPageChange={setPage}
         isLoading={isLoading}
         hasError={!!error}

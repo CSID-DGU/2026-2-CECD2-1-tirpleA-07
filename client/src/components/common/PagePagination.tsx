@@ -1,11 +1,16 @@
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Pagination,
   PaginationContent,
-  PaginationEllipsis,
   PaginationItem,
-  PaginationLink,
   PaginationNext,
-  PaginationPages,
   PaginationPrevious,
 } from "@/components/ui/pagination";
 
@@ -17,22 +22,15 @@ interface PagePaginationProps {
   className?: string;
 }
 
-const ELLIPSIS = -1;
-
-// 최대 7칸: 처음·끝 페이지는 항상 보이고, 나머지는 현재 페이지 주변만 보여줌
-function getPageItems(current: number, total: number): number[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i);
-  if (current < 3) return [0, 1, 2, 3, 4, ELLIPSIS, total - 1];
-  if (current > total - 4) return [0, ELLIPSIS, total - 5, total - 4, total - 3, total - 2, total - 1];
-  return [0, ELLIPSIS, current - 1, current, current + 1, ELLIPSIS, total - 1];
-}
-
+// 이전 · "현재 / 전체" · 다음. 번호 목록 없이 좁은 폭에서도 한 줄로 들어감.
+// "현재 / 전체"를 누르면 페이지 목록이 열려 먼 페이지로 바로 이동
 export function PagePagination({ currentPage, totalPages, onPageChange, className }: PagePaginationProps) {
   if (totalPages <= 0) return null;
 
   return (
     <Pagination className={className}>
-      <PaginationContent>
+      {/* 꺾쇠 아이콘 바깥에 이미 10.5px 빈 공간이 있어, 버튼 간격 0 + 숫자 버튼 좌우 여백 4px로 꺾쇠와 숫자 사이를 약 15px로 맞춤 */}
+      <PaginationContent className="gap-0">
         <PaginationItem>
           <PaginationPrevious
             onClick={() => onPageChange(currentPage - 1)}
@@ -40,22 +38,27 @@ export function PagePagination({ currentPage, totalPages, onPageChange, classNam
           />
         </PaginationItem>
         <PaginationItem>
-          <PaginationPages>
-            {getPageItems(currentPage, totalPages).map((page, i) => (
-              <PaginationItem key={page === ELLIPSIS ? `ellipsis-${i}` : page}>
-                {page === ELLIPSIS ? (
-                  <PaginationEllipsis />
-                ) : (
-                  <PaginationLink
-                    isActive={page === currentPage}
-                    onClick={() => onPageChange(page)}
-                  >
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              {/* 자릿수가 바뀌어도 화살표가 움직이지 않게 고정폭 숫자 사용 */}
+              <Button variant="ghost" size="xs" aria-label="페이지 선택" className="px-1 text-sm font-normal tabular-nums">
+                {currentPage + 1} / {totalPages}
+              </Button>
+            </DropdownMenuTrigger>
+            {/* 페이지가 많아도 목록이 화면을 덮지 않게 높이를 제한하고 스크롤 */}
+            <DropdownMenuContent side="top" align="center" className="max-h-72 w-auto min-w-24">
+              <DropdownMenuRadioGroup
+                value={String(currentPage)}
+                onValueChange={(value) => onPageChange(Number(value))}
+              >
+                {Array.from({ length: totalPages }, (_, page) => (
+                  <DropdownMenuRadioItem key={page} value={String(page)} className="tabular-nums">
                     {page + 1}
-                  </PaginationLink>
-                )}
-              </PaginationItem>
-            ))}
-          </PaginationPages>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </PaginationItem>
         <PaginationItem>
           <PaginationNext
