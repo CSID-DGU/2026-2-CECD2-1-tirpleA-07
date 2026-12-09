@@ -42,13 +42,14 @@ export default function InspectorLayout({
 
   return (
     // 상단바 오른쪽 칸, 상세 패널, 끌기 손잡이가 같은 너비(--inspector-w)를 씀.
-    // 저장된 너비가 커도 창이 좁아지면 목록 최소 너비(23rem, 368px)를 남기도록 줄임.
-    // 목록 최소를 368로 둬서 lg 경계(사이드바 펼침 시 칸 768px)에서 패널에 딱 400px이 남음.
-    // 그래서 직접 400보다 좁게 끌지 않았다면 패널이 400 밑으로 줄지 않아, 시트(400px)로 바뀔 때 덜 튐
+    // 저장된 너비가 커도 창이 좁아지면 목록 최소 너비(20rem, 320px)를 남기도록 줄임.
+    // lg 경계(사이드바 펼침 시 칸 768px)에서도 패널에 448px이 남아, 시트로 바뀌기 전에 기본 너비(400px) 밑으로 줄지 않음.
+    // 그래서 직접 400보다 좁게 끌지 않았다면 패널이 400 밑으로 줄지 않아, 시트(400px)로 바뀔 때 덜 튐.
+    // 목록 최소 320px는 가장 좁은 모바일 폭과 같아, 좁은 화면에서도 목록이 넘치지 않음
     <div
       ref={containerRef}
       className="relative flex h-full flex-col"
-      style={{ "--inspector-w": `min(${width}px, calc(100% - 23rem))` } as React.CSSProperties}
+      style={{ "--inspector-w": `min(${width}px, calc(100% - 20rem))` } as React.CSSProperties}
     >
       {/* 상단바. 아래 두 칸(목록 / 상세 패널)과 같은 너비로 나눠, 왼쪽 칸에 사이드바 버튼, 오른쪽 칸에 상세 패널의 탭을 둠.
           아래 선은 탭이 있는 오른쪽 칸에만 그어, 왼쪽은 목록과 이어져 보이게 함. 좁은 화면에는 탭 칸이 없음 */}
@@ -65,7 +66,7 @@ export default function InspectorLayout({
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <div className="min-w-92 h-full flex-1 overflow-auto">{children}</div>
+        <div className="min-w-80 h-full flex-1 overflow-auto">{children}</div>
         {isDesktop && <InspectorPanel />}
       </div>
 

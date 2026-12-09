@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 
 import { INSPECTOR_DEFAULT_WIDTH, INSPECTOR_MIN_WIDTH } from "@/hooks/use-inspector-width";
 
-/** 목록에 남겨야 하는 최소 너비(px). 목록 칸의 min-w-92와 같음 */
-const LIST_MIN_WIDTH = 368;
+/** 목록에 남겨야 하는 최소 너비(px). 목록 칸의 min-w-80과 같음 */
+const LIST_MIN_WIDTH = 320;
 
 /** 키보드 화살표 한 번에 바뀌는 너비(px) */
 const KEY_STEP = 16;
