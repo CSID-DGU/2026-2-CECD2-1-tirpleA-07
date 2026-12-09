@@ -147,16 +147,21 @@ async def generate(body: GenerateRequest) -> AgentResult:
         return AgentResult.failed(body.attempt_id, FailedStage.MARKETING, _describe(e))
 
     logger.info("문구 생성 %.1fs (%s)", time.perf_counter() -started, tag)
+    ad_image = None
     if image_task is not None:
-        image_url = await image_task
-        if image_url is not None:
+        result = await image_task
+        if result is not None:
+            image_url, ad_image = result
             draft = draft.model_copy(update={"image_url": image_url})
 
     logger.info("이미지 대기 포함 %.1fs (%s)", time.perf_counter() - started, tag)
     _notify("✨ Marketing Content Generated", draft.model_dump_json(exclude_none=True), 9109759)
 
     try:
-        outcome = await review_draft(body.event_type, body.is_sample, body.product_new, body.product_old, draft)
+        outcome = await review_draft(
+            body.event_type, body.is_sample, body.product_new, body.product_old, draft,
+            product_image=product_image, ad_image=ad_image,
+        )
     except Exception as e:
         logger.exception("심의 단계 실패 (%s)", tag)
         return AgentResult.failed(body.attempt_id, FailedStage.REVIEW, _describe(e))
@@ -173,7 +178,8 @@ async def generate(body: GenerateRequest) -> AgentResult:
     return AgentResult.rejected(body.attempt_id, draft, outcome.review)
 
 # 실패해도 광고를 막지 않는 래퍼 함수
-async def _make_ad_image(product_image: bytes, tag: str) -> str | None:
+# 성공하면 (저장된 URL, 이미지 바이트)를 돌려줘서 심의의 Vision 입력으로도 쓴다
+async def _make_ad_image(product_image: bytes, tag: str) -> tuple[str, bytes] | None:
     try:
         candidates = await generate_ad_image_candidates(product_image)
         if not candidates:
@@ -181,7 +187,7 @@ async def _make_ad_image(product_image: bytes, tag: str) -> str | None:
         model, data, info = await pick_best(product_image, candidates)
         logger.info("이미지 선택: model=%s, 후보=%d, 점수=%s (%s)", model, len(candidates), info.get("scores"), tag)
         _notify("🖼️ Image Selected", _describe_selection(model, candidates, info, tag), 5763719)
-        return save_ad_image(data)
+        return save_ad_image(data), data
     except Exception as e:
         logger.exception("광고 이미지 생성 실패, 이미지 없이 진행 (%s)", tag)
         _notify("🖼️ Image Generation Failed", f"- {tag}\n- {_describe(e)[:500]}", 15105570)

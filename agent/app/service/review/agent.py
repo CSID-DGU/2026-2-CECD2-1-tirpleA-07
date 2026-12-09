@@ -6,6 +6,7 @@ from app.common.enum.event_type import EventType
 from app.common.dto.agent_result import AdContent
 from app.common.dto.product import Product
 from app.service.review.prompts import SYSTEM_PROMPT, build_user_prompt
+from app.service.review.image_review import build_system_prompt, build_user_content, has_review_images
 from app.service.marketing.product_samples import PRODUCT_SAMPLES
 from app.service.review.votes import ReviewOutcome, build_outcome
 from app.util.ai_client import get_ai_client
@@ -28,7 +29,9 @@ async def request_review(
         is_sample: bool,
         product_new: Product,
         product_old: Product | None,
-        marketing_content: str
+        marketing_content: str,
+        product_image: bytes | None = None,
+        ad_image: bytes | None = None,
     ) -> list[str]:
     # 파라미터에 따라 샘플 데이터로 테스트 가능
     if is_sample:
@@ -38,14 +41,20 @@ async def request_review(
         new = product_new
         old = product_old
 
+    # 생성 이미지가 있으면 Vision으로 이미지 항목(6·7)도 함께 심의
+    with_images = has_review_images(product_image, ad_image)
     messages = [
             {
                 "role": "system",
-                "content": SYSTEM_PROMPT
+                "content": build_system_prompt(SYSTEM_PROMPT, with_images)
             },
             {
                 "role": "user",
-                "content": build_user_prompt(event_type, new, old, marketing_content)
+                "content": build_user_content(
+                    build_user_prompt(event_type, new, old, marketing_content),
+                    product_image,
+                    ad_image,
+                )
             }
         ]
     response = await client.chat.completions.create(
@@ -85,13 +94,17 @@ async def review_draft(
         is_sample: bool,
         product_new: Product,
         product_old: Product | None,
-        draft: AdContent
+        draft: AdContent,
+        product_image: bytes | None = None,
+        ad_image: bytes | None = None,
     ) -> ReviewOutcome:
     marketing_content = draft.model_dump_json(exclude_none=True, exclude={"image_url"})
 
     last_error: Exception | None = None
     for _ in range(MAX_PARSE_ATTEMPTS):
-        contents = await request_review(event_type, is_sample, product_new, product_old, marketing_content)
+        contents = await request_review(
+            event_type, is_sample, product_new, product_old, marketing_content, product_image, ad_image
+        )
         try:
             outcome = build_outcome([parse_json_object(content) for content in contents], draft)
         except ValueError as e:     # JSON 파싱 실패, 판정·필수 필드 누락 (ValidationError 포함)
