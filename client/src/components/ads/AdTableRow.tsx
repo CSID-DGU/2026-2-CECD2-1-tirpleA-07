@@ -71,7 +71,8 @@ export function AdTableRow({ event, onSelect }: AdTableRowProps) {
           onSelect(event);
         }
       }}
-      className="cursor-pointer outline-none focus-visible:bg-muted/50"
+      // 누르는 동안 회색. 터치 기기는 hover가 없어(Tailwind v4 hover는 hover 가능한 기기에서만) 이게 유일한 눌림 피드백
+      className="cursor-pointer outline-none focus-visible:bg-muted/50 active:bg-muted"
     >
       <TableCell className="relative py-1.5">
         <AdTitle event={event} />
