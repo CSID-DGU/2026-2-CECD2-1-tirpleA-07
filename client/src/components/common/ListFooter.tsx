@@ -19,14 +19,13 @@ export function ListFooter({ totalCount, currentPage, totalPages, onPageChange }
       {totalCount !== null && (
         <span className="text-sm text-muted-foreground tabular-nums">총 {totalCount.toLocaleString()}개</span>
       )}
-      {/* 바탕 없는(ghost) 버튼은 버튼 끝이 아니라 아이콘을 20px 선에 맞춤(상단바 사이드바 버튼과 같은 원칙).
-          다음 버튼(24px) 안 아이콘(12px)이 6px 안쪽에 있어 그만큼 오른쪽으로 내보냄.
-          테두리·바탕이 보이는 버튼(outline, 채움)은 버튼 끝을 선에 맞춤 */}
+      {/* 페이지 이동 묶음은 muted 바탕이 보이므로, 아이콘이 아니라 바탕 끝을 20px 선에 맞춤
+          (바탕 없는 ghost 버튼만 아이콘을 선에 맞추는 원칙) */}
       <PagePagination
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={onPageChange}
-        className="mx-0 ml-auto -mr-1.5 w-auto"
+        className="mx-0 ml-auto w-auto"
       />
     </footer>
   );

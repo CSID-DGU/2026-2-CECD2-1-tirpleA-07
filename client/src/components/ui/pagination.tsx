@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
 // shadcn radix-nova 기본을 바탕으로 수정: 24px 아이템, 활성 페이지는 채움(primary), 이전/다음은 아이콘만.
-// 감싸는 바탕 상자 없이 버튼만 나란히 둠(목록 푸터 선이 영역을 나눔).
 // 페이지 이동을 클라이언트 상태로 처리하므로 링크(<a>) 대신 버튼으로 렌더링
 //
 // <Pagination>
