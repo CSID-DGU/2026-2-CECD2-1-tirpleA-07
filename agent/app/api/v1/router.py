@@ -13,7 +13,7 @@ from app.service.review import product_reviewing, review_draft
 from app.util.discord_logger import discord_send_message
 from app.util.sns_adapter import call_facebook_api
 from app.util.image_io import load_product_image
-from app.service.image import IMAGE_GENERATION_ENABLED, generate_ad_image_candidates, save_ad_image
+from app.service.image import IMAGE_GENERATION_ENABLED, generate_ad_image_candidates, pick_best, save_ad_image
 
 import asyncio
 
@@ -178,8 +178,9 @@ async def _make_ad_image(product_image: bytes, tag: str) -> str | None:
         candidates = await generate_ad_image_candidates(product_image)
         if not candidates:
             raise RuntimeError("모든 이미지 모델이 실패함")
-        model, data = candidates[0]     # 설정 순서상 우선순위가 가장 높은 성공 결과
-        logger.info("이미지 선택: model=%s, 성공 후보=%d (%s)", model, len(candidates), tag)
+        model, data, info = await pick_best(product_image, candidates)
+        logger.info("이미지 선택: model=%s, 후보=%d, 점수=%s (%s)", model, len(candidates), info.get("scores"), tag)
+        _notify("🖼️ Image Selected", _describe_selection(model, candidates, info, tag), 5763719)
         return save_ad_image(data)
     except Exception as e:
         logger.exception("광고 이미지 생성 실패, 이미지 없이 진행 (%s)", tag)
@@ -196,3 +197,9 @@ def _notify(title: str, description: str, color: int):
 
 def _describe(e: Exception) -> str:
     return f"{type(e).__name__}: {e}"
+
+def _describe_selection(model, candidates, info, tag) -> str:
+    lines = [f"- {tag}", f"- 후보: {', '.join(m for m, _ in candidates)}", f"- 선택: {model}"]
+    for name, s in info.get("scores", {}).items():
+        lines.append(f"  · {name}: 총점 {s['total']} (충실 {s['landmark_fidelity']}/광고 {s['ad_appeal']}/자연 {s['naturalness']})")
+    return "\n".join(lines)
