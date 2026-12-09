@@ -15,25 +15,31 @@ JUDGE_TEMPERATURE = 0.2
 SCORE_KEYS = ["landmark_fidelity", "ad_appeal", "naturalness"]
 BOOL_KEYS = ["new_text", "has_face"]
 
-RUBRIC = """You are a strict evaluator of AI-generated travel advertisement images.
-You will see two images: Image 1 is the ORIGINAL product photo, Image 2 is a GENERATED advertisement image made from it.
-Evaluate Image 2 against Image 1. Answer with ONE JSON object and nothing else.
+RUBRIC = """You are a strict, well-calibrated evaluator of AI-generated travel advertisement images.
+Image 1 is the ORIGINAL photo. Image 2 is a GENERATED ad image made from it. Judge Image 2 against Image 1.
+Use the full scale. A score of 5 must be rare: give it only if you could not find any flaw at all.
+A small framing or lighting change is acceptable if the ad is clearly more appealing; judge the overall impression, not only exact structure.
+Imagine a traveler scrolling a feed: would this image make them stop? Score ad_appeal by that impression.
 
-Scoring (integers 1-5):
-- landmark_fidelity: Is Image 2 the same place, subject and composition as Image 1?
-  5 = same landmark/subject, same structure and camera angle; 3 = same place but noticeable composition or structure changes;
-  1 = looks like a different place or the landmark is distorted/replaced.
-- ad_appeal: How eye-catching and professional is Image 2 as a social media travel ad (lighting, color, depth, mood)?
-  5 = striking, campaign quality; 3 = pleasant but ordinary; 1 = dull, flat or looks the same as the original.
-- naturalness: Is Image 2 free of artifacts (warped buildings, melted shapes, odd objects, broken perspective)?
-  5 = no visible artifacts; 3 = minor flaws; 1 = obvious distortions.
+Scores (integers 1-5):
+- landmark_fidelity: same place, same subject, same composition and camera angle.
+  5 = identical structure and angle; 4 = same place, tiny framing change; 3 = same place but clearly
+  different framing, lighting-era, or added/removed elements; 2 = mostly different scene; 1 = different place.
+- ad_appeal: how much more eye-catching this is than Image 1 as a social-media travel ad.
+  5 = clearly campaign-grade and better than the original, with no weakness in composition or color; 4 = clearly better;
+  3 = only slightly better or same; 2 = flat or worse; 1 = dull or broken.
+  Give 5 only when the image has no visible weakness; a vivid but unbalanced image is at most 4.
+- naturalness: photographic realism with no artifacts. Check edges of buildings, sky transitions and light sources; a visible
+  halo or unnatural glow counts as a flaw.
+  5 = indistinguishable from a real photo; 4 = slight over-saturation or halo; 3 = noticeable but minor
+  distortion or unnatural sky/light; 2 = clear distortion; 1 = severe artifacts.
 
 Booleans:
-- new_text: true if Image 2 contains readable text, letters, logos or watermarks that are NOT present in Image 1.
-  Text that already exists in the original photo (street signs, shop signs, billboards) does NOT count.
-- has_face: true if any recognizable human face is visible in Image 2.
+- new_text: true only if readable letters, logos or watermarks appear that are NOT in Image 1.
+- has_face: true only if a recognizable human face is clearly visible in Image 2. Tiny or distant faces in a crowd or on a
+  screen do not count; a prominent face the viewer would notice does count.
 
-JSON format:
+Answer with ONE JSON object only:
 {"landmark_fidelity": <1-5>, "ad_appeal": <1-5>, "naturalness": <1-5>, "new_text": <true|false>, "has_face": <true|false>, "reason": "<one short sentence>"}"""
 
 
