@@ -40,14 +40,14 @@ pipeline {
             when { environment name: 'API_CHANGED', value: 'true' }
             steps {
                 dir('api') {
-                    // ignoreFailures = true라서 경고가 있어도 빌드는 실패하지 않음
-                    sh './gradlew checkstyleMain --no-daemon'
+                    // checkstyle + SpotBugs 모두 ignoreFailures = true라서 경고가 있어도 빌드는 실패하지 않음
+                    sh './gradlew checkstyleMain spotbugsMain --no-daemon'
                 }
             }
             post {
                 always {
                     // 보고서를 빌드 결과에 첨부 (다음 Build 단계의 clean이 지우기 전에 보관)
-                    archiveArtifacts artifacts: 'api/build/reports/checkstyle/*', allowEmptyArchive: true
+                    archiveArtifacts artifacts: 'api/build/reports/checkstyle/*, api/build/reports/spotbugs/*', allowEmptyArchive: true
                 }
             }
         }

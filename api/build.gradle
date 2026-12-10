@@ -3,6 +3,7 @@ plugins {
     id 'org.springframework.boot' version '3.5.14'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'checkstyle'
+    id 'com.github.spotbugs' version '6.1.7'
 }
 
 group = 'com.capstone'
@@ -50,4 +51,8 @@ tasks.named('test') {
 checkstyle {
     toolVersion = '10.21.0'   // Checkstyle 버전 고정
     ignoreFailures = true     // 경고가 있어도 빌드를 실패시키지 않음 ("설정만")
+}
+
+spotbugs {
+    ignoreFailures = true     // SpotBugs도 처음에는 경고만 보고, 빌드는 실패시키지 않음
 }
