@@ -5,6 +5,14 @@ import pytest
 from app.service.image import cache, generator
 
 
+def test_parse_models_splits_and_trims():
+    assert generator._parse_models("gpt-image-2.5-sunburst, bytedance/seedream-5-flash ,") == [
+        "gpt-image-2.5-sunburst",
+        "bytedance/seedream-5-flash",
+    ]
+    assert generator._parse_models("") == []
+
+
 def test_model_params():
     assert generator._model_params("gpt-image-2.5-sunburst")["size"] == "1024x1024"
     assert generator._model_params("gemini-nano-banana-2.1")["image_size"] == "1K"

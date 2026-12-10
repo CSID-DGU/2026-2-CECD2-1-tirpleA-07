@@ -13,7 +13,7 @@ from app.service.review import product_reviewing, review_draft
 from app.util.discord_logger import discord_send_message
 from app.util.sns_adapter import call_facebook_api
 from app.util.image_io import load_product_image
-from app.service.image import IMAGE_GENERATION_ENABLED, generate_ad_image_candidates, save_ad_image
+from app.service.image import IMAGE_GENERATION_ENABLED, generate_ad_image_candidates, pick_best, save_ad_image
 
 import asyncio
 
@@ -147,16 +147,21 @@ async def generate(body: GenerateRequest) -> AgentResult:
         return AgentResult.failed(body.attempt_id, FailedStage.MARKETING, _describe(e))
 
     logger.info("문구 생성 %.1fs (%s)", time.perf_counter() -started, tag)
+    ad_image = None
     if image_task is not None:
-        image_url = await image_task
-        if image_url is not None:
+        result = await image_task
+        if result is not None:
+            image_url, ad_image = result
             draft = draft.model_copy(update={"image_url": image_url})
 
     logger.info("이미지 대기 포함 %.1fs (%s)", time.perf_counter() - started, tag)
     _notify("✨ Marketing Content Generated", draft.model_dump_json(exclude_none=True), 9109759)
 
     try:
-        outcome = await review_draft(body.event_type, body.is_sample, body.product_new, body.product_old, draft)
+        outcome = await review_draft(
+            body.event_type, body.is_sample, body.product_new, body.product_old, draft,
+            product_image=product_image, ad_image=ad_image,
+        )
     except Exception as e:
         logger.exception("심의 단계 실패 (%s)", tag)
         return AgentResult.failed(body.attempt_id, FailedStage.REVIEW, _describe(e))
@@ -173,14 +178,16 @@ async def generate(body: GenerateRequest) -> AgentResult:
     return AgentResult.rejected(body.attempt_id, draft, outcome.review)
 
 # 실패해도 광고를 막지 않는 래퍼 함수
-async def _make_ad_image(product_image: bytes, tag: str) -> str | None:
+# 성공하면 (저장된 URL, 이미지 바이트)를 돌려줘서 심의의 Vision 입력으로도 쓴다
+async def _make_ad_image(product_image: bytes, tag: str) -> tuple[str, bytes] | None:
     try:
         candidates = await generate_ad_image_candidates(product_image)
         if not candidates:
             raise RuntimeError("모든 이미지 모델이 실패함")
-        model, data = candidates[0]     # 설정 순서상 우선순위가 가장 높은 성공 결과
-        logger.info("이미지 선택: model=%s, 성공 후보=%d (%s)", model, len(candidates), tag)
-        return save_ad_image(data)
+        model, data, info = await pick_best(product_image, candidates)
+        logger.info("이미지 선택: model=%s, 후보=%d, 점수=%s (%s)", model, len(candidates), info.get("scores"), tag)
+        _notify("🖼️ Image Selected", _describe_selection(model, candidates, info, tag), 5763719)
+        return save_ad_image(data), data
     except Exception as e:
         logger.exception("광고 이미지 생성 실패, 이미지 없이 진행 (%s)", tag)
         _notify("🖼️ Image Generation Failed", f"- {tag}\n- {_describe(e)[:500]}", 15105570)
@@ -196,3 +203,9 @@ def _notify(title: str, description: str, color: int):
 
 def _describe(e: Exception) -> str:
     return f"{type(e).__name__}: {e}"
+
+def _describe_selection(model, candidates, info, tag) -> str:
+    lines = [f"- {tag}", f"- 후보: {', '.join(m for m, _ in candidates)}", f"- 선택: {model}"]
+    for name, s in info.get("scores", {}).items():
+        lines.append(f"  · {name}: 총점 {s['total']} (충실 {s['landmark_fidelity']}/광고 {s['ad_appeal']}/자연 {s['naturalness']})")
+    return "\n".join(lines)
