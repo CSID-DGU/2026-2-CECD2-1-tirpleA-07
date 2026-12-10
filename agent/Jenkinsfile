@@ -47,7 +47,8 @@ pipeline {
             steps {
                 // ruff는 운영 이미지에 넣지 않고, 검사할 때만 임시 컨테이너에 설치해서 실행
                 // --exit-zero: 경고가 있어도 실패하지 않음 ("설정만")
-                sh 'docker run --rm triplea-agent:ci sh -c "pip install -q ruff==0.8.4 && ruff check app --exit-zero --statistics"'
+                // E9(문법 오류), F(정의 안 된 이름 등 실제 버그)만 실패로 처리, 나머지 스타일 경고는 표시만
+                sh 'docker run --rm triplea-agent:ci sh -c "pip install -q ruff==0.8.4 && ruff check app --select E9,F --statistics"'
             }
         }
 
@@ -56,6 +57,15 @@ pipeline {
             steps {
                 // 만든 이미지 안에서 모든 .py 파일을 컴파일만 해봄 (문법 오류 검출, .env 없이도 가능)
                 sh 'docker run --rm triplea-agent:ci python -m compileall -q app'
+            }
+        }
+
+        stage('Agent Eval') {
+            when { environment name: 'AGENT_CHANGED', value: 'true' }
+            steps {
+                // 외부 AI API를 부르지 않는 pytest만 실행 (비용 없음, 모든 테스트가 mock 사용)
+                // requirements-dev.txt에 pytest가 있고, 운영 이미지에는 들어가 있지 않으므로 여기서 설치
+                sh 'docker run --rm triplea-agent:ci sh -c "pip install -q -r requirements-dev.txt && pytest -q"'
             }
         }
 
