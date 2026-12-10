@@ -54,6 +54,7 @@ export function useAdEventList({
     // 조건을 바꿔 조회하는 동안에는 직전 목록을 흐리게 보여줌
     events: result?.data?.content ?? [],
     totalPages: result?.data?.totalPages ?? 0,
+    totalElements: result?.data?.totalElements ?? 0,
     isLoading: result?.key !== key,
     error: result && !result.data ? result.error : null,
   };

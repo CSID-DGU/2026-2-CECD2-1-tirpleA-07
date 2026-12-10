@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { ListFilter } from "lucide-react";
 
-import { PagePagination } from "@/components/common/PagePagination";
+import { ListFooter } from "@/components/common/ListFooter";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -54,6 +54,7 @@ interface AdTableProps {
   onSortChange: (sort: AdEventSort) => void;
   currentPage: number;
   totalPages: number;
+  totalElements: number;
   onPageChange: (page: number) => void;
   isLoading: boolean;
   hasError: boolean;
@@ -68,6 +69,7 @@ export default function AdTable({
   onSortChange,
   currentPage,
   totalPages,
+  totalElements,
   onPageChange,
   isLoading,
   hasError,
@@ -80,18 +82,19 @@ export default function AdTable({
   }, [currentPage, sort, status]);
 
   return (
-    <section className="flex h-full flex-col gap-3 px-7 pt-9 pb-7">
+    // 위쪽 여백 16px로 제목이 상단바와 붙어 보이지 않게 함. 상단바 왼쪽에는 선이 없어, 사이드바 버튼과 제목이 하나의 머리 영역으로 이어져 보임
+    <section className="flex h-full flex-col gap-3 px-5 pt-4">
       <header className="flex items-center gap-3">
-        <h1 className="flex-1 truncate text-[28px] font-medium">{LABELS.ads.nav}</h1>
+        <h1 className="flex-1 truncate text-2xl font-medium">{LABELS.ads.nav}</h1>
       </header>
 
       {/* 탭이 내 상품의 검색창보다 2px 높아, 화면을 오갈 때 정렬 버튼이 움직이지 않게 위쪽에 맞춤 */}
       <div className="flex items-start gap-3">
-        {/* 상세 패널의 탭 목록과 같은 모양 (테두리만큼 높이 34px, 모서리 11px) */}
+        {/* 테두리 없이 muted 바탕만 둠. 높이 34px·모서리 11px은 그대로 둬 정렬이 바뀌지 않게 함 */}
         <Tabs value={status} onValueChange={(value) => onStatusChange(value as StatusFilter)} className="min-w-0 flex-1">
           <TabsList
             aria-label="광고 상태"
-            className="no-scrollbar w-fit max-w-full justify-start overflow-x-auto rounded-[11px] border group-data-horizontal/tabs:h-[34px]"
+            className="no-scrollbar w-fit max-w-full justify-start overflow-x-auto rounded-[11px] group-data-horizontal/tabs:h-[34px]"
           >
             {STATUS_FILTERS.map(({ value }) => (
               <TabsTrigger key={value} value={value}>
@@ -120,17 +123,21 @@ export default function AdTable({
         </DropdownMenu>
       </div>
 
-      {/* 테이블 영역만 스크롤. 고정 너비 열 합계(460px) + 광고 제목 최소 184px라 좁으면 가로 스크롤.
-          영역 맨 아래 선은 after로 고정하고 table의 -mb-px로 1px 겹쳐, 끝까지 스크롤해도 마지막 행의 선과 두 줄이 되지 않음 */}
+      {/* 표는 목록 칸의 좌우 여백(20px) 밖까지 넓혀, 머리글 위·아래 선이 목록 칸을 끝에서 끝까지 가로지르게 함.
+          대신 첫·마지막 칸 안쪽 여백을 20px로 둬 글자는 위 줄과 같은 선에 맞춤.
+          테이블 영역만 스크롤. 고정 너비 열 합계(460px) + 광고 제목 최소 184px라 좁으면 가로 스크롤.
+          영역 아래 선은 스크롤 밖의 푸터 위 테두리로 그려 바운스 때도 움직이지 않음.
+          영역을 -mb-px로 푸터 아래 1px 파고들게 해, 끝까지 스크롤하면 마지막 행의 선이 푸터 선에 가려 한 줄로 보임 */}
       <Table
         ref={tableRef}
         aria-busy={isLoading}
-        containerClassName="flex min-h-0 flex-1 flex-col overflow-auto after:sticky after:bottom-0 after:left-0 after:mt-auto after:h-px after:shrink-0 after:bg-border dark:after:bg-[color-mix(in_srgb,var(--background),white_10%)]"
-        className={`min-w-161 -mb-px shrink-0 table-fixed transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
+        containerClassName="isolate -mx-5 -mb-px w-auto flex min-h-0 flex-1 flex-col overflow-auto"
+        className={`min-w-161 shrink-0 table-fixed [&_tr>*:first-child]:pl-5 [&_tr>*:last-child]:pr-5 transition-opacity ${isLoading ? "pointer-events-none opacity-50" : ""}`}
       >
         {/* 스크롤해도 머리글 고정. border-collapse에서 sticky 행의 border가 따라오지 않아 그림자로 구분선 표시.
-            Safari는 thead의 그림자를 그리지 않으므로 th에 지정 */}
-        <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_-1px_0_var(--color-border)] [&_tr]:border-b-0">
+            Safari는 thead의 그림자를 그리지 않으므로 th에 지정.
+            Safari에서 머리글 위에 1px 미만의 틈이 생겨 뒤의 행이 비치므로, 위로 1px 배경색 그림자를 더해 덮음 */}
+        <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_1px_0_var(--color-border),inset_0_-1px_0_var(--color-border),0_-1px_0_var(--color-background)] [&_tr]:border-b-0">
           <TableRow className="hover:bg-transparent">
             {COLUMNS.map(({ label, subLabel, className }) => (
               <TableHead key={label} className={className}>
@@ -160,7 +167,12 @@ export default function AdTable({
         </TableBody>
       </Table>
 
-      <PagePagination currentPage={currentPage} totalPages={totalPages} onPageChange={onPageChange} />
+      <ListFooter
+        totalCount={hasError ? null : totalElements}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={onPageChange}
+      />
     </section>
   );
 }

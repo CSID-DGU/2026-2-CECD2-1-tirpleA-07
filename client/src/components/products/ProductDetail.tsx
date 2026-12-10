@@ -14,9 +14,9 @@ import { ProductProperties } from "./ProductProperties";
 
 function ProductDetailSkeleton() {
   return (
-    <div className="flex flex-col gap-4 px-5 pt-1 pb-4">
+    <div className="flex flex-col gap-4 px-5 pt-4 pb-4">
       <div className="flex flex-col gap-2">
-        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-7 w-2/3" />
         <Skeleton className="h-4 w-16" />
       </div>
       <Skeleton className="aspect-3/2 w-full rounded-3xl" />
@@ -69,10 +69,12 @@ export default function ProductDetail({ id }: { id: number }) {
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div className="h-full scroll-pt-14 overflow-y-auto">
-        <article className="flex flex-col gap-4 px-5 pt-1 pb-6">
+      {/* isolate: 안쪽의 z-index(고정 섹션 제목 등)를 이 스크롤 영역 안에 가둠.
+          없으면 섹션 제목이 바깥의 플로팅 버튼과 Safari의 스크롤바 위에 그려짐 */}
+      <div className="isolate h-full scroll-pt-14 overflow-y-auto">
+        <article className="flex flex-col gap-4 px-5 pt-4 pb-6">
           <header className="flex flex-col gap-1">
-            <h2 className="text-2xl font-medium break-keep">{product.name}</h2>
+            <h2 className="text-xl font-medium break-keep">{product.name}</h2>
             <p className="text-sm text-muted-foreground">상품 #{product.id}</p>
           </header>
 
@@ -85,7 +87,7 @@ export default function ProductDetail({ id }: { id: number }) {
         <div className="h-2 bg-muted" />
 
         {/* pb-20: 하단 플로팅 버튼에 내용이 가리지 않게 */}
-        <div className="px-5 pt-6 pb-20">
+        <div className="px-5 pt-4 pb-20">
           <ProductAdHistory productId={product.id} />
         </div>
       </div>

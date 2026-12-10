@@ -1,5 +1,6 @@
 import { ImageIcon } from "lucide-react";
 
+import { RowImageGlow } from "@/components/common/RowImageGlow";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -21,6 +22,8 @@ function AdTitle({ event }: { event: AdEventSummary }) {
 
   return (
     <div className="flex items-center gap-3">
+      {/* 첫 칸(relative) 기준으로 깔림 */}
+      {image && <RowImageGlow src={image} />}
       {content ? (
         <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
           {image ? (
@@ -68,9 +71,10 @@ export function AdTableRow({ event, onSelect }: AdTableRowProps) {
           onSelect(event);
         }
       }}
-      className="cursor-pointer outline-none focus-visible:bg-muted/50"
+      // 누르는 동안 회색. 터치 기기는 hover가 없어(Tailwind v4 hover는 hover 가능한 기기에서만) 이게 유일한 눌림 피드백
+      className="cursor-pointer outline-none focus-visible:bg-muted/50 active:bg-muted"
     >
-      <TableCell className="py-1.5">
+      <TableCell className="relative py-1.5">
         <AdTitle event={event} />
       </TableCell>
       <TableCell>

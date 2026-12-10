@@ -23,7 +23,7 @@ import { HighlightedText, ReviewFindingList, ReviewFindingsProvider } from "./Ad
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 border-t-8 border-muted px-5 py-6">
+    <section className="flex flex-col gap-4 border-t-8 border-muted px-5 pt-4 pb-6">
       <StickySectionTitle>{title}</StickySectionTitle>
       {children}
     </section>
@@ -149,9 +149,9 @@ function ProductSnapshot({ product, createdAt }: { product: ProductInfo; created
 
 function AdDetailSkeleton() {
   return (
-    <div className="flex flex-col gap-4 px-5 pt-1">
+    <div className="flex flex-col gap-4 px-5 pt-4">
       <div className="flex flex-col gap-2">
-        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-7 w-2/3" />
         <Skeleton className="h-4 w-16" />
       </div>
       <Skeleton className="h-12 w-full rounded-xl" />
@@ -181,12 +181,13 @@ export default function AdDetail({ eventId }: { eventId: number }) {
   const productName = event.productSnapshot.productNew.name;
 
   return (
-    <div className="min-h-0 flex-1 scroll-pt-14 overflow-y-auto">
+    // isolate: 안쪽의 z-index(고정 섹션 제목 등)를 이 스크롤 영역 안에 가둠. 없으면 Safari에서 스크롤바 위에 그려짐
+    <div className="isolate min-h-0 flex-1 scroll-pt-14 overflow-y-auto">
       {/* pb-4: 마지막 섹션의 여백(24px)과 합쳐 맨 아래에 40px을 둠 */}
       <article className="pb-4">
-        <div className="flex flex-col gap-4 px-5 pt-1 pb-6">
+        <div className="flex flex-col gap-4 px-5 pt-4 pb-6">
           <header className="flex flex-col gap-1">
-            <h2 className="text-2xl font-medium break-keep">{getAdTitle(event)}</h2>
+            <h2 className="text-xl font-medium break-keep">{getAdTitle(event)}</h2>
             <p className="text-sm text-muted-foreground">광고 #{event.eventId}</p>
           </header>
 

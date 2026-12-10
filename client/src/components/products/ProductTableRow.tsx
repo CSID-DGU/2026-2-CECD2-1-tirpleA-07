@@ -1,5 +1,6 @@
 import { ImageIcon } from "lucide-react";
 
+import { RowImageGlow } from "@/components/common/RowImageGlow";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Product } from "@/types/product";
 import { CategoryBadge } from "./CategoryBadge";
@@ -22,9 +23,11 @@ export function ProductTableRow({ product, onSelect }: ProductTableRowProps) {
           onSelect(product.id);
         }
       }}
-      className="cursor-pointer outline-none focus-visible:bg-muted/50"
+      // 누르는 동안 회색. 터치 기기는 hover가 없어(Tailwind v4 hover는 hover 가능한 기기에서만) 이게 유일한 눌림 피드백
+      className="cursor-pointer outline-none focus-visible:bg-muted/50 active:bg-muted"
     >
-      <TableCell className="py-1.5">
+      <TableCell className="relative py-1.5">
+        {product.imageUrl && <RowImageGlow src={product.imageUrl} />}
         <div className="flex items-center gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
             {product.imageUrl ? (

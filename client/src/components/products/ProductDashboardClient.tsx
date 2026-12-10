@@ -13,6 +13,7 @@ export default function ProductDashboardClient() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
   const [currentPage, setCurrentPage] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortType, setSortType] = useState<SortType>("CREATED_AT_DESC");
@@ -30,11 +31,13 @@ export default function ProductDashboardClient() {
       const data = await productService.getProducts(search || undefined, page, 20, sort);
       setProducts(data.content);
       setTotalPages(data.totalPages);
+      setTotalElements(data.totalElements);
     } catch (error) {
       console.error("상품 목록 조회 실패:", error);
       setError("상품 목록을 불러오지 못했습니다.");
       setProducts([]);
       setTotalPages(0);
+      setTotalElements(0);
     } finally {
       setIsLoading(false);
     }
@@ -79,6 +82,7 @@ export default function ProductDashboardClient() {
         onAddNew={openCreate}
         currentPage={currentPage}
         totalPages={totalPages}
+        totalElements={totalElements}
         onPageChange={handlePageChange}
         searchTerm={searchTerm}
         onSearch={handleSearch}

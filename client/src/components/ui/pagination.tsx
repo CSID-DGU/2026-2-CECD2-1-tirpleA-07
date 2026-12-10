@@ -2,21 +2,17 @@ import * as React from "react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
-// 피그마 기준으로 수정: 24px 아이템, 활성 페이지 채움(default), 번호를 감싸는 보더 박스(PaginationPages),
-// 이전/다음은 아이콘만 표시. 페이지 이동을 클라이언트 상태로 처리하므로 링크(<a>) 대신 버튼으로 렌더링
+// shadcn radix-nova 기본을 바탕으로 수정: 24px 아이템, 활성 페이지는 채움(primary), 이전/다음은 아이콘만.
+// 페이지 이동을 클라이언트 상태로 처리하므로 링크(<a>) 대신 버튼으로 렌더링
 //
 // <Pagination>
 //   <PaginationContent>
 //     <PaginationItem><PaginationPrevious onClick={...} /></PaginationItem>
-//     <PaginationItem>
-//       <PaginationPages>
-//         <PaginationItem><PaginationLink onClick={...}>1</PaginationLink></PaginationItem>
-//         <PaginationItem><PaginationEllipsis /></PaginationItem>
-//         <PaginationItem><PaginationLink isActive>7</PaginationLink></PaginationItem>
-//       </PaginationPages>
-//     </PaginationItem>
+//     <PaginationItem><PaginationLink onClick={...}>1</PaginationLink></PaginationItem>
+//     <PaginationItem><PaginationEllipsis /></PaginationItem>
+//     <PaginationItem><PaginationLink isActive>7</PaginationLink></PaginationItem>
 //     <PaginationItem><PaginationNext onClick={...} /></PaginationItem>
 //   </PaginationContent>
 // </Pagination>
@@ -40,24 +36,15 @@ function PaginationContent({
   return (
     <ul
       data-slot="pagination-content"
-      className={cn("flex items-center gap-0.5", className)}
+      className={cn("flex items-center gap-1", className)}
       {...props}
     />
   )
 }
 
-function PaginationPages({ className, ...props }: React.ComponentProps<"ul">) {
-  return (
-    <ul
-      data-slot="pagination-pages"
-      className={cn("flex items-center gap-1 rounded-lg border p-1", className)}
-      {...props}
-    />
-  )
-}
-
-function PaginationItem({ ...props }: React.ComponentProps<"li">) {
-  return <li data-slot="pagination-item" {...props} />
+// flex로 둬 버튼이 글자 줄에 얹히며 생기는 0.5px 틈을 없앰
+function PaginationItem({ className, ...props }: React.ComponentProps<"li">) {
+  return <li data-slot="pagination-item" className={cn("flex", className)} {...props} />
 }
 
 type PaginationLinkProps = {
@@ -79,7 +66,7 @@ function PaginationLink({
       aria-current={isActive ? "page" : undefined}
       data-slot="pagination-link"
       data-active={isActive}
-      className={cn("text-sm font-normal", className)}
+      className={className}
       {...props}
     />
   )
@@ -90,11 +77,7 @@ function PaginationPrevious({
   ...props
 }: React.ComponentProps<typeof PaginationLink>) {
   return (
-    <PaginationLink
-      aria-label="이전 페이지"
-      className={cn("[&_svg:not([class*='size-'])]:size-5", className)}
-      {...props}
-    >
+    <PaginationLink aria-label="이전 페이지" className={cn(className)} {...props}>
       <ChevronLeftIcon />
     </PaginationLink>
   )
@@ -105,11 +88,7 @@ function PaginationNext({
   ...props
 }: React.ComponentProps<typeof PaginationLink>) {
   return (
-    <PaginationLink
-      aria-label="다음 페이지"
-      className={cn("[&_svg:not([class*='size-'])]:size-5", className)}
-      {...props}
-    >
+    <PaginationLink aria-label="다음 페이지" className={cn(className)} {...props}>
       <ChevronRightIcon />
     </PaginationLink>
   )
@@ -123,10 +102,13 @@ function PaginationEllipsis({
     <span
       aria-hidden
       data-slot="pagination-ellipsis"
-      className={cn("flex size-6 items-center justify-center text-sm", className)}
+      className={cn(
+        "flex size-6 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
+        className
+      )}
       {...props}
     >
-      ...
+      <MoreHorizontalIcon />
       <span className="sr-only">페이지 더 있음</span>
     </span>
   )
@@ -139,6 +121,5 @@ export {
   PaginationItem,
   PaginationLink,
   PaginationNext,
-  PaginationPages,
   PaginationPrevious,
 }

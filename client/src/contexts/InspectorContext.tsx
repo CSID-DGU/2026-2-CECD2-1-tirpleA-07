@@ -10,12 +10,15 @@ export type InspectorTab =
 
 export const tabKey = (tab: Pick<InspectorTab, "type" | "id">) => `${tab.type}:${tab.id}`;
 
+// activeKey가 null이면 선택된 탭이 없음. 탭이 남아 있어도 null일 수 있음
+// (좁은 화면에서 상세 모달을 닫으면 탭은 두고 선택만 해제함)
 type TabsState = { tabs: InspectorTab[]; activeKey: string | null };
 
 type TabsAction =
   | { type: "open"; tab: InspectorTab }
   | { type: "close"; key: string }
-  | { type: "activate"; key: string };
+  | { type: "activate"; key: string }
+  | { type: "deactivate" };
 
 function tabsReducer(state: TabsState, action: TabsAction): TabsState {
   switch (action.type) {
@@ -40,6 +43,8 @@ function tabsReducer(state: TabsState, action: TabsAction): TabsState {
       return state.tabs.some((t) => tabKey(t) === action.key)
         ? { ...state, activeKey: action.key }
         : state;
+    case "deactivate":
+      return state.activeKey === null ? state : { ...state, activeKey: null };
   }
 }
 
@@ -52,6 +57,8 @@ interface InspectorContextType {
   /** 탭을 닫고, 활성 탭이었으면 옆 탭(오른쪽 우선)을 활성화 */
   close: (key: string) => void;
   setActive: (key: string) => void;
+  /** 탭은 그대로 두고 선택만 해제 */
+  deactivate: () => void;
 }
 
 const InspectorContext = createContext<InspectorContextType | null>(null);
@@ -67,6 +74,7 @@ export function InspectorProvider({ children }: { children: ReactNode }) {
       open: (tab) => dispatch({ type: "open", tab }),
       close: (key) => dispatch({ type: "close", key }),
       setActive: (key) => dispatch({ type: "activate", key }),
+      deactivate: () => dispatch({ type: "deactivate" }),
     }),
     [state]
   );
