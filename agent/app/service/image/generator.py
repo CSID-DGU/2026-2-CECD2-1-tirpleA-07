@@ -17,9 +17,16 @@ IMAGE_GENERATION_ENABLED = os.getenv("IMAGE_GENERATION_ENABLED", "false").lower(
 
 GATEWAY_BASE_URL = os.getenv("GATEWAY_BASE_URL", "https://factchat-cloud.mindlogic.ai/v1/gateway")
 GATEWAY_API_KEY = os.getenv("GATEWAY_API_KEY")
-IMAGE_MODEL = os.getenv("IMAGE_MODEL", "gpt-image-2.5-sunburst")
-# 쉼표로 여러 개 지정 (4단계에서 사용). 비어 있으면 IMAGE_MODEL 하나만 사용
-IMAGE_MODELS = [m.strip() for m in os.getenv("IMAGE_MODELS", "").split(",") if m.strip()] or [IMAGE_MODEL]
+# 쉼표로 여러 개 지정하면 모두 호출해 후보로 쓴다 (앞쪽이 우선순위가 높음)
+# IMAGE_MODELS가 없으면 IMAGE_MODEL을 읽는다 (IMAGE_MODEL에 쉼표로 두 개를 적어도 둘 다 쓰이도록)
+def _parse_models(raw: str) -> list[str]:
+    return [m.strip() for m in raw.split(",") if m.strip()]
+
+IMAGE_MODELS = (
+    _parse_models(os.getenv("IMAGE_MODELS", ""))
+    or _parse_models(os.getenv("IMAGE_MODEL", ""))
+    or ["gpt-image-2.5-sunburst"]
+)
 IMAGE_QUALITY = os.getenv("IMAGE_QUALITY", "low")
 GENERATE_TIMEOUT_SECONDS = 90
 IMAGE_MODEL_TIMEOUT_SECONDS = int(os.getenv("IMAGE_MODEL_TIMEOUT_SECONDS", "60"))
