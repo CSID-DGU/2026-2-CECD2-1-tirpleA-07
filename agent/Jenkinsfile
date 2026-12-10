@@ -27,7 +27,7 @@ pipeline {
                         base = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: 'HEAD~1'
                     }
                     sh "git diff --name-only ${base}...HEAD"
-                    def hit = sh(script: "git diff --name-only ${base}...HEAD | grep -qE '^(agent/|docker-compose.yml)'", returnStatus: true)
+                    def hit = sh(script: "git diff --name-only ${base}...HEAD | grep -qE '^(agent/|docker-compose\\.yml\$)'", returnStatus: true)
                     env.AGENT_CHANGED = (hit == 0) ? 'true' : 'false'
                     echo "AGENT_CHANGED=${env.AGENT_CHANGED}"
                 }

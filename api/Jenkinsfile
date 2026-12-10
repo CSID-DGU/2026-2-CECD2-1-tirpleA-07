@@ -29,7 +29,7 @@ pipeline {
                         base = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: 'HEAD~1'
                     }
                     sh "git diff --name-only ${base}...HEAD"
-                    def hit = sh(script: "git diff --name-only ${base}...HEAD | grep -qE '^(api/|docker-compose.yml)'", returnStatus: true)
+                    def hit = sh(script: "git diff --name-only ${base}...HEAD | grep -qE '^(api/|docker-compose\\.yml\$)'", returnStatus: true)
                     env.API_CHANGED = (hit == 0) ? 'true' : 'false'
                     echo "API_CHANGED=${env.API_CHANGED}"
                 }
