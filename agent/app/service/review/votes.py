@@ -3,6 +3,10 @@ from dataclasses import dataclass
 from app.common.dto.agent_result import AdContent, Check, Issue, Review, Vote
 
 
+# 위반이면 거절을 강제하는 이미지 항목 (6: 이미지 규정, 7: 이미지-문구 연관성)
+IMAGE_BLOCKING_ITEMS = frozenset({"6", "7"})
+
+
 @dataclass(frozen=True)
 class ReviewOutcome:
     accepted: bool
@@ -82,10 +86,14 @@ def _to_vote(item: dict) -> Vote:
     is_accepted = item.get("is_accepted")
     if not isinstance(is_accepted, bool):
         raise ValueError(f"is_accepted가 bool이 아님: {is_accepted!r}")
+    checks = _to_checks(item.get("checks"))
+    # 이미지 항목(6 규정 위반, 7 문구 불일치)은 모델 판정과 무관하게 거절한다 (프롬프트만으로는 승인하는 경우가 있어 코드에서 강제)
+    if any(c.item in IMAGE_BLOCKING_ITEMS and c.violated for c in checks):
+        is_accepted = False
     return Vote(
         is_accepted=is_accepted,
         reason=str(item.get("reason") or ""),
-        checks=_to_checks(item.get("checks")),
+        checks=checks,
     )
 
 

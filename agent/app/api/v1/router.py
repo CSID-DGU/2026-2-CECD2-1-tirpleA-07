@@ -167,9 +167,10 @@ async def generate(body: GenerateRequest) -> AgentResult:
         return AgentResult.failed(body.attempt_id, FailedStage.REVIEW, _describe(e))
 
     logger.info("심의 완료, 총 %.1fs (%s)", time.perf_counter() - started, tag)
+    issue_lines = "".join(f"\n- [{issue.field or '이미지/전체'}] {issue.reason}" for issue in outcome.review.issues)
     _notify(
         "🔍 Content Reviewed",
-        f"- 판정: {'승인' if outcome.accepted else '거절'}\n- {tag}\n\n{outcome.review.reason}",
+        f"- 판정: {'승인' if outcome.accepted else '거절'}\n- {tag}\n\n{outcome.review.reason}{issue_lines}",
         16753920
     )
 
