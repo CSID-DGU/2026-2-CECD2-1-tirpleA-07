@@ -49,6 +49,37 @@ def test_user_content_contains_both_images_in_order():
     assert content[0] == {"type": "text", "text": "본문"}
 
 
+def test_image_violation_forces_rejection_even_if_model_accepts():
+    from app.service.review.votes import build_outcome
+
+    draft = AdContent(title="제목", body="본문", cta="지금 예약", hashtags=["#여행"])
+    parsed = [{
+        "title": "제목", "body": "본문", "cta": "지금 예약", "hashtags": ["#여행"],
+        "is_accepted": True,
+        "reason": "문제 없음",
+        "checks": [{"item": "6", "violated": True, "reason": "원본에 없던 간판이 추가됨", "phrases": []}],
+    }]
+    outcome = build_outcome(parsed, draft)
+    assert outcome.accepted is False
+    assert outcome.content is None
+    assert outcome.review.issues[0].reason == "원본에 없던 간판이 추가됨"
+
+
+def test_copy_mismatch_forces_rejection_even_if_model_accepts():
+    from app.service.review.votes import build_outcome
+
+    draft = AdContent(title="야경 명소", body="밤에 빛나는 풍경", cta="지금 예약", hashtags=["#여행"])
+    parsed = [{
+        "title": "야경 명소", "body": "밤에 빛나는 풍경", "cta": "지금 예약", "hashtags": ["#여행"],
+        "is_accepted": True,
+        "reason": "문제 없음",
+        "checks": [{"item": "7", "violated": True, "reason": "판정: 위반 | 코드: M1 | 근거: 문구의 장소와 이미지의 장소가 다름", "phrases": []}],
+    }]
+    outcome = build_outcome(parsed, draft)
+    assert outcome.accepted is False
+    assert outcome.review.issues[0].reason.startswith("판정: 위반 | 코드: M1")
+
+
 def test_image_violation_has_no_phrase_to_highlight():
     draft = AdContent(title="제목", body="본문", cta="지금 예약", hashtags=["#여행"])
     issues = build_issues([Check(item="6", violated=True, reason="타사 로고가 보임", phrases=[])], draft)
