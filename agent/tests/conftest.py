@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("OPENAI_API_KEY", "test-key")  # import 시 클라이언트 생성용 가짜 키, 테스트는 API를 호출하지 않음
 import sys
 import types
 from pathlib import Path
